@@ -97,7 +97,15 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/setup-owner' && req.method === 'POST') {
     const b = await readBody(req);
-    if (db.owner) return send(res, 403, { ok: false, error: 'An owner already exists.' });
+    if (db.owner) {
+      // Owner already exists: let the same owner back in with the same name + date of birth.
+      const os = db.sessions.find(x => x.id === db.owner.sessionId);
+      if (os && String(b.name || '').trim().toLowerCase() === String(os.name || '').trim().toLowerCase() && String(b.dob || '') === String(os.dob || '')) {
+        os.lastSeen = Date.now(); save();
+        return send(res, 200, { ok: true, session: publicSession(os), token: os.id, inviteCode: db.inviteCode });
+      }
+      return send(res, 403, { ok: false, error: 'An owner already exists. Please enter with the invite code, or enter as owner with the same name and date of birth you used the first time.' });
+    }
     if (!b.name || !b.dob || ageOf(b.dob) < 18) return send(res, 400, { ok: false, error: 'Owner must be 18 or older. Please enter your name and date of birth.' });
     const s = { id: uid('s_'), name: String(b.name).slice(0, 60), dob: b.dob, age: ageOf(b.dob), isOwner: true, status: 'approved', createdAt: Date.now(), lastSeen: Date.now() };
     db.owner = { sessionId: s.id, name: s.name, createdAt: s.createdAt };
