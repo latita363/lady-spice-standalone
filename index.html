@@ -62,7 +62,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       <p>Only people Lady Spice invites can come in. Chat, call, send pictures and video, battle live — warm, bold, and a little bit spicy.</p>
       <p class="small">Wi-Fi is enough. No phone number and no phone plan needed — just internet.</p>
       <div class="card" id="gateCard">
-        <label>Your name</label><input id="gName" type="text" placeholder="e.g. Tita" autocomplete="name">
+        <label>Your name</label><input id="gName" type="text" placeholder="e.g. Maria" autocomplete="name">
         <label>Date of birth</label><input id="gDob" type="date">
         <label>Invite code <span class="muted">(leave blank only if you are the owner, first time)</span></label>
         <input id="gCode" type="text" placeholder="LS-XXXXXX" autocomplete="off">
@@ -74,7 +74,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       </div>
       <div class="card hidden" id="waitingCard">
         <h2>Waiting for the owner…</h2>
-        <p id="waitingText">Your request was sent. Tita has to approve it before you can come in.</p>
+        <p id="waitingText">Your request was sent. Lady Spice has to approve it before you can come in.</p>
         <p class="small">You can close this page and come back — just knock again and wait to be let in.</p>
         <button class="btn ghost" onclick="checkMyStatus()">Check if I was approved</button>
       </div>
@@ -241,7 +241,7 @@ async function checkMyStatus(){
 }
 function openMain(){
   $('gate').classList.add('hidden'); $('main').classList.remove('hidden');
-  $('meLine').textContent = (ME? ME.name+' · ' : '') + '18+ · Adults only' + (ME && ME.isOwner ? ' · Owner' : '');
+  $('meLine').textContent = ((ME && ME.isOwner) ? 'Lady Spice · ' : (ME? ME.name+' · ' : '')) + '18+ · Adults only' + (ME && ME.isOwner ? ' · Owner' : '');
   if(ME && ME.isOwner) $('inboxTab').classList.remove('hidden');
   if(ME && ME.isOwner) $('ownerMusic').classList.remove('hidden');
   startPolling(); showTab('chat'); drawQR();
@@ -270,9 +270,10 @@ function renderState(st){
   $('chatList').innerHTML = st.chats.map(c=>`<button class="btn small ${c.id===CUR_CHAT?'gold':''}" onclick="setChat('${c.id}')">${esc(c.name)}</button>`).join('') + `<button class="btn small ghost" onclick="newChat()">+ New chat</button>`;
   // messages
   const msgs = st.messages.filter(m=>m.chatId===CUR_CHAT);
-  $('messages').innerHTML = msgs.length? msgs.map(m=>`<div class="msg ${m.senderId===TOKEN?'me':''}"><b>${esc(m.sender)}</b> <span class="meta">${fmtTime(m.createdAt)}</span><div>${esc(m.text||'')}</div>${m.mediaUrl? (m.kind==='video'? `<video controls src="${m.mediaUrl}"></video>` : `<img src="${m.mediaUrl}" alt="photo">`) : ''}</div>`).join('') : '<p class="small muted">No messages yet in this chat. Say hello — and remember, photos and videos are saved in the owner’s inbox for safety.</p>';
+  const ownerIds = (st.people||[]).filter(p=>p.isOwner).map(p=>p.id);
+  $('messages').innerHTML = msgs.length? msgs.map(m=>`<div class="msg ${m.senderId===TOKEN?'me':''}"><b>${esc(ownerIds.includes(m.senderId)?'Lady Spice':m.sender)}</b> <span class="meta">${fmtTime(m.createdAt)}</span><div>${esc(m.text||'')}</div>${m.mediaUrl? (m.kind==='video'? `<video controls src="${m.mediaUrl}"></video>` : `<img src="${m.mediaUrl}" alt="photo">`) : ''}</div>`).join('') : '<p class="small muted">No messages yet in this chat. Say hello — and remember, photos and videos are saved in the owner’s inbox for safety.</p>';
   // people
-  $('peopleList').innerHTML = st.people.map(p=>`<span class="pill"><span class="dot ${p.online?'':'off'}"></span>${esc(p.name)}${p.isOwner?' 👑 owner':''} · ${p.online?'inside now':'away'}</span>`).join('') || '<p class="small">Nobody inside yet.</p>';
+  $('peopleList').innerHTML = st.people.map(p=>`<span class="pill"><span class="dot ${p.online?'':'off'}"></span>${esc(p.isOwner?'Lady Spice':p.name)}${p.isOwner?' 👑 owner':''} · ${p.online?'inside now':'away'}</span>`).join('') || '<p class="small">Nobody inside yet.</p>';
   $('knockList').innerHTML = st.knocking && st.knocking.length ? st.knocking.map(p=>`<div class="msg"><b>${esc(p.name)}</b> · age ${p.age} · ${fmtTime(p.createdAt)}<br><button class="btn small gold" onclick="approve('${p.id}',true)">Approve — let in</button> <button class="btn small ghost" onclick="approve('${p.id}',false)">Decline</button></div>`).join('') : '<p class="small">Nobody is knocking right now.</p>';
   // DJ
   const cur = st.playlist.find(s=>s.id===st.dj.currentSongId);
