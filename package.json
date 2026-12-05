@@ -1,0 +1,1 @@
+{"description":"Lady Spice — invite-only 18+ chat app that works in a normal phone browser, no Muse needed.","engines":{"node":">=18"},"license":"UNLICENSED","main":"server.js","name":"lady-spice-standalone","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
