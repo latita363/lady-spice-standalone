@@ -400,6 +400,7 @@ async function approve(id, ok){
 }
 async function sendMessage(){
   const text=$('msgText').value.trim(); if(!text) return; $('msgText').value='';
+  stopChilis(); // the entrance ends once she starts talking
   if(MODE==='server'){ await api('/api/message',{token:TOKEN,chatId:CUR_CHAT,text}); }
   else { const d=localInit(); const m={id:uid('m_'),chatId:CUR_CHAT,sender:ME.name,senderId:TOKEN,kind:'text',text,mediaUrl:null,createdAt:Date.now()}; d.messages.push(m); localSave(d); }
   refresh();
@@ -753,9 +754,12 @@ function showReaction(emoji, lang){
   }
 }
 // Golden chilis rising up the screen when a guest enters — with the voice welcome.
-function showChilis(){
+// They keep rising in a gentle stream until the person starts talking (first message
+// or host mic), so the entrance feels alive instead of one burst that stops.
+let CHILI_TIMER = null, CHILI_STARTED_AT = 0;
+function chiliBatch(nChili, nLogo){
   const layer = $('fxLayer'); if(!layer) return;
-  for(let i=0;i<18;i++){
+  for(let i=0;i<nChili;i++){
     const s = document.createElement('img');
     s.className = 'fxEmoji'; s.src = 'assets/gold-chili-3d-ornate.png'; s.alt = '';
     s.style.left = (4 + Math.random()*88) + '%';
@@ -765,7 +769,7 @@ function showChilis(){
     setTimeout(()=>{ s.remove(); }, 4200);
   }
   // small Lady Spice logos rising together with the chilis — Y and S joined, like the fixed version
-  for(let i=0;i<8;i++){
+  for(let i=0;i<nLogo;i++){
     const s = document.createElement('img');
     s.className = 'fxEmoji'; s.src = 'assets/lady-spice-small-connected.png'; s.alt = '';
     s.style.left = (4 + Math.random()*88) + '%';
@@ -775,6 +779,16 @@ function showChilis(){
     setTimeout(()=>{ s.remove(); }, 4200);
   }
 }
+function showChilis(){
+  if(CHILI_TIMER) return; // already rising — keep the one stream going
+  CHILI_STARTED_AT = Date.now();
+  chiliBatch(18, 8); // first big burst
+  CHILI_TIMER = setInterval(()=>{
+    if(Date.now() - CHILI_STARTED_AT > 180000){ stopChilis(); return; } // safety cap: 3 minutes
+    chiliBatch(9, 4); // gentle continuing stream
+  }, 3000);
+}
+function stopChilis(){ if(CHILI_TIMER){ clearInterval(CHILI_TIMER); CHILI_TIMER = null; } }
 async function sendReaction(emoji, lang){
   if(!ME||!ME.isOwner){ alert('Only the owner can send reactions.'); return; }
   showReaction(emoji, lang); // show right away on her own phone
@@ -809,7 +823,7 @@ async function pollSignals(){
   setTimeout(pollSignals, 2000);
 }
 // ----- Owner host mic: talk during a battle, voice only, camera off -----
-async function toggleHostMic(){ if(HOST_MIC_ON) endHostMic(); else startHostMic(); }
+async function toggleHostMic(){ stopChilis(); if(HOST_MIC_ON) endHostMic(); else startHostMic(); }
 async function startHostMic(){
   if(!ME || !ME.isOwner){ alert('Only the owner can use the host mic.'); return; }
   if(MODE!=='server'){ $('hostMicStatus').textContent='The host mic needs the live server — it does not work in static mode.'; return; }
