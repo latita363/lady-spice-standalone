@@ -47,11 +47,18 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
 .inboxItem{border:1px solid #ead9b8;border-radius:12px;padding:8px;margin:8px 0;background:#fff}
 .inboxItem img,.inboxItem video{max-width:100%;border-radius:8px}
 .warn{background:#fff3cd;border:1px solid #e8b64c;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px}
+.fxLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:50}
+.fxEmoji{position:absolute;bottom:-50px;animation:floatUp 2.8s ease-out forwards}
+@keyframes floatUp{0%{transform:translateY(0) scale(.6) rotate(-8deg);opacity:0}12%{opacity:1}100%{transform:translateY(-72vh) scale(1.25) rotate(10deg);opacity:0}}
+.welcome{background:linear-gradient(135deg,#4a0e18,#7a1f2b);color:#f5d67a;border:1px solid #e8b64c;border-radius:16px;padding:14px 16px;margin:10px 0;text-align:center}
+.welcome b{font-size:17px;display:block;color:#fff}
+.welcome span{font-size:14px;font-style:italic}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 </head>
 <body>
 <div class="wrap" id="app">
+  <div id="fxLayer" class="fxLayer"></div>
   <!-- GATE -->
   <div id="gate">
     <img class="logo" src="assets/gold-chili.webp" alt="Lady Spice — golden chili with flame">
@@ -63,6 +70,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       <div class="card" id="gateCard">
         <label>Your name</label><input id="gName" type="text" placeholder="e.g. Maria" autocomplete="name">
         <label>Date of birth</label><input id="gDob" type="date">
+        <label>Language / Idioma</label><select id="gLang" style="width:100%;padding:12px;border:1px solid #d9c49a;border-radius:10px;background:#fff"><option value="es">Español</option><option value="en">English</option></select>
         <label>Invite code <span class="muted">(leave blank only if you are the owner, first time)</span></label>
         <input id="gCode" type="text" placeholder="LS-XXXXXX" autocomplete="off">
         <div id="gateErr" class="small" style="color:#b00020"></div>
@@ -97,8 +105,19 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       <button data-tab="inbox" id="inboxTab" class="hidden" onclick="showTab('inbox')">🔒 Saved media</button>
     </nav>
 
+    <audio id="hostAudio" autoplay playsinline style="display:none"></audio>
+    <div id="hostMicBox" class="hidden" style="margin-top:10px">
+      <h3>🎙️ Hablar sin que me vean</h3>
+      <p class="small">Talk to everyone in the chat with your voice only — while they chat or during a video battle. They hear you and can answer you, but they never see you. Your camera stays off.</p>
+      <div class="row">
+        <button class="btn small gold" id="hostMicBtn" onclick="toggleHostMic()">🎙️ Hablar sin que me vean</button>
+      </div>
+      <div id="hostMicStatus" class="small" style="margin:8px 0"></div>
+    </div>
+
     <section id="tab-chat">
       <div class="row" id="chatList"></div>
+      <button class="btn small gold" style="margin:8px 0 0 0" onclick="speakWelcome()" title="Escuchar bienvenida">🔊</button>
       <div id="djBar" class="warn">🎵 <b id="djNow">No song playing</b> <button class="btn small gold" onclick="showTab('music')">DJ box</button></div>
       <div id="messages"></div>
       <div class="composer">
@@ -117,13 +136,18 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
 
     <section id="tab-music" class="hidden">
       <h2>🎵 DJ box — saved playlist</h2>
-      <p class="small">Songs stay saved here. They play one after another, on loop. Only the owner can add or remove songs. Guests can listen and skip — the music keeps playing for guests even when the owner is not inside.</p>
-      <audio id="player" loop preload="auto" style="width:100%"></audio>
+      <p class="small">Songs stay saved here. They play one after another, and when the list ends it starts again from the top — the whole list repeats. Only the owner can add or remove songs. Guests can listen and skip.</p>
+      <audio id="player" preload="auto" style="width:100%"></audio>
+      <div id="ytPlayer" class="hidden" style="margin:8px 0"><iframe id="ytFrame" width="100%" height="200" frameborder="0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe></div>
       <div class="row"><button class="btn small" onclick="djToggle()">▶️ / ⏸ Play / Pause</button><button class="btn small" onclick="djNext()">⏭ Next</button></div>
       <div id="ownerMusic" class="hidden">
         <label>Add a song (audio file, under 15 MB)</label>
         <input id="songFile" type="file" accept="audio/*" onchange="addSong(event)">
-        <p class="small">Tip: pick songs already saved on your phone — MP3 and other audio files work. No catalogue, search or streaming link in this version.</p>
+        <label>Or add from YouTube — paste the link</label>
+        <input id="ytTitle" type="text" placeholder="Song name (optional)">
+        <input id="ytUrl" type="text" placeholder="https://www.youtube.com/watch?v=..." autocomplete="off">
+        <button class="btn gold" onclick="addYouTubeSong()">▶️ Add YouTube song</button>
+        <p class="small">Tip: paste any YouTube link — no need to download the song to your phone. Audio files from your phone (MP3 etc.) also work. There is no catalogue or search in this version.</p>
       </div>
       <div id="playlist"></div>
     </section>
@@ -138,6 +162,27 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       </div>
       <div id="callStatus" class="small" style="margin:8px 0"></div>
       <div class="battle"><div><p class="small">You</p><video id="selfVideo" class="self" autoplay muted playsinline></video></div><div><p class="small">Other person</p><video id="peerVideo" class="peer" autoplay playsinline></video></div></div>
+      <div id="ownerReact" class="hidden">
+        <h3>Send a reaction — everyone sees it float up the screen</h3>
+        <div class="row">
+          <button class="btn small gold" onclick="sendReaction('👏')">👏 Aplausos</button>
+          <button class="btn small gold" onclick="sendReaction('❤️')">❤️ Corazones</button>
+          <button class="btn small gold" onclick="sendReaction('😊')">😊 Sonrisas</button>
+          <button class="btn small gold" onclick="sendReaction('💋')">💋 Besitos</button>
+          <button class="btn small gold" onclick="sendReaction('😈')">😈 Diablita</button>
+          <button class="btn small gold" onclick="sendReaction('🤡')">🤡 Payasito</button>
+          <button class="btn small gold" onclick="sendReaction('🎈')">🎈 Vejigas</button>
+          <button class="btn small gold" onclick="sendReaction('🎂')">🎂 Bizcocho</button>
+          <button class="btn small gold" onclick="sendReaction('👎')">👎 Boo</button>
+          <button class="btn small gold" onclick="sendReaction('😴')">😴 Sleepy</button>
+          <button class="btn small gold" onclick="sendReaction('🙌')">🙌 High Five</button>
+          <button class="btn small gold" onclick="sendReaction('🏆','es')">🏆 Ganador</button>
+          <button class="btn small gold" onclick="sendReaction('🏆','en')">🏆 Winner</button>
+          <button class="btn small gold" onclick="sendReaction('💔','es')">💔 Perdedor</button>
+          <button class="btn small gold" onclick="sendReaction('💔','en')">💔 Loser</button>
+          <button class="btn small gold" onclick="sendReaction('🔥')">🔥 Fuego</button>
+        </div>
+      </div>
       <p class="small">If the other person does not appear, both of you need to be in the same chat, on Wi-Fi, and allow camera + microphone.</p>
     </section>
 
@@ -162,6 +207,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
     </section>
   </div>
 </div>
+<script src="https://www.youtube.com/iframe_api"></script>
 <script>
 // ---------- Lady Spice standalone — client ----------
 // Two modes, same file:
@@ -176,9 +222,13 @@ let TOKEN = localStorage.getItem('ls-token') || null;
 let ME = null;
 let STATE = null;
 let CUR_CHAT = 'main';
+let SEEN_REACT = new Set();
 let POLL = null;
 let LAST_SIG = 0;
 let PC = null, LOCAL_STREAM = null;
+// host mic (owner talks during a battle, voice only — nobody sees her)
+let HOST_PCS = {}, HOST_STREAM = null, HOST_MIC_ON = false, LAST_SIG_HOST = 0;
+let HOST_IN_PC = null; // guest side: connection that carries the owner's voice only
 
 function ageOf(dob){ const d=new Date(dob), n=new Date(); if(isNaN(d)) return -1; let a=n.getFullYear()-d.getFullYear(); const m=n.getMonth()-d.getMonth(); if(m<0||(m===0&&n.getDate()<d.getDate())) a--; return a; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -207,29 +257,31 @@ async function detectMode(){
 
 async function enterApp(){
   const name=$('gName').value.trim(), dob=$('gDob').value, code=$('gCode').value.trim().toUpperCase();
+  const lang=($('gLang') && $('gLang').value) || 'es';
   const err=$('gateErr'); err.textContent='';
   if(!name||!dob){ err.textContent='Please enter your name and date of birth.'; return; }
   if(ageOf(dob)<18){ err.textContent='Lady Spice is 18+ only. You must be 18 or older.'; return; }
+  localStorage.setItem('ls-lang',lang);
   if(MODE==='server'){
     if(!code){
-      const r = await api('/api/setup-owner',{name,dob});
+      const r = await api('/api/setup-owner',{name,dob,lang});
       if(!r.ok){ err.textContent=r.error||'Could not enter as owner.'; return; }
       TOKEN=r.token; ME=r.session; localStorage.setItem('ls-token',TOKEN); return openMain();
     }
-    const r = await api('/api/knock',{name,dob,code});
+    const r = await api('/api/knock',{name,dob,code,lang});
     if(!r.ok){ err.textContent=r.error||'Could not knock.'; return; }
     TOKEN=r.token; localStorage.setItem('ls-token',TOKEN); return showWaiting();
   }
   // local mode
   const d = localInit();
   if(!code && !d.owner){
-    const s={id:uid('s_'),name,dob,age:ageOf(dob),isOwner:true,status:'approved',createdAt:Date.now(),lastSeen:Date.now()};
+    const s={id:uid('s_'),name,dob,age:ageOf(dob),lang,isOwner:true,status:'approved',createdAt:Date.now(),lastSeen:Date.now()};
     d.owner={sessionId:s.id,name}; d.inviteCode=genCode(); d.sessions.push(s); localSave(d);
     TOKEN=s.id; ME=s; localStorage.setItem('ls-token',TOKEN); return openMain();
   }
   if(!d.owner){ err.textContent='No owner yet. The owner must enter first (with no code) to set up Lady Spice.'; return; }
   if(code!==d.inviteCode){ err.textContent='That invite code does not match. Please check the code or scan the QR again.'; return; }
-  const s={id:uid('s_'),name,dob,age:ageOf(dob),isOwner:false,status:'pending',createdAt:Date.now(),lastSeen:Date.now()};
+  const s={id:uid('s_'),name,dob,age:ageOf(dob),lang,isOwner:false,status:'pending',createdAt:Date.now(),lastSeen:Date.now()};
   d.sessions.push(s); localSave(d); TOKEN=s.id; localStorage.setItem('ls-token',TOKEN); showWaiting();
 }
 function showWaiting(){ $('gateCard').classList.add('hidden'); $('waitingCard').classList.remove('hidden'); }
@@ -238,12 +290,42 @@ async function checkMyStatus(){
   const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN);
   if(s && s.status==='approved'){ ME=s; return openMain(); } alert('Not approved yet — please wait for the owner.');
 }
+function speakWelcome(){
+  try{
+    if(!('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    // One language only — the one this person picked at the gate. Never both.
+    const lang = (ME && ME.lang) || localStorage.getItem('ls-lang') || 'es';
+    const voices = window.speechSynthesis.getVoices() || [];
+    let u;
+    if(lang === 'en'){
+      u = new SpeechSynthesisUtterance('Welcome to Lady Spice... Enter at your own risk... Everything you do and say will be private, unless you want to share it. But everything will be recorded for your safety. Do not hold yourself back or limit yourself. Be yourself, a thousand percent. It will be your little corner of liberation.');
+      u.lang = 'en-US';
+      const enVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('en') === 0);
+      const en = enVoices.find(v => /female|samantha|zira|aria|jenny|google us english/i.test(v.name)) || enVoices[0];
+      if(en) u.voice = en;
+    } else {
+      u = new SpeechSynthesisUtterance('Bienvenido a Lady Spice... Entra a tu propio riesgo... Todo lo que hagas y digas será privado, a menos que quieras compartirlo. Pero todo será grabado para vuestra seguridad. No te prohíbas ni te limites. Sé tú al mil. Será vuestro rinconcito de liberación.');
+      u.lang = 'es-ES';
+      const esVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('es') === 0);
+      const es = esVoices.find(v => /female|femenina|mujer|paulina|luc[ií]a|m[oó]nica|sabina|helena|laura|carmen|google español/i.test(v.name)) || esVoices[0];
+      if(es) u.voice = es;
+    }
+    u.rate = 0.78; u.pitch = 0.8;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
 function openMain(){
   $('gate').classList.add('hidden'); $('main').classList.remove('hidden');
   $('meLine').textContent = ((ME && ME.isOwner) ? 'Lady Spice · ' : (ME? ME.name+' · ' : '')) + '18+ · Adults only' + (ME && ME.isOwner ? ' · Owner' : '');
+  speakWelcome();
+  showChilis();
   if(ME && ME.isOwner) $('inboxTab').classList.remove('hidden');
   if(ME && ME.isOwner) $('ownerMusic').classList.remove('hidden');
+  if(ME && ME.isOwner) $('ownerReact').classList.remove('hidden');
+  if(ME && ME.isOwner) $('hostMicBox').classList.remove('hidden');
   startPolling(); showTab('chat'); drawQR();
+  if(MODE==='server'){ LAST_SIG_GUEST_HOST = Date.now(); pollHostOffers(); }
 }
 function leaveApp(){ TOKEN=null; ME=null; localStorage.removeItem('ls-token'); clearInterval(POLL); location.reload(); }
 function showTab(t){
@@ -261,10 +343,12 @@ async function refresh(){
     STATE=r; ME=r.me; renderState(r); return;
   }
   const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN); if(!s) return; ME=s;
-  STATE={ me:s, inviteCode: s.isOwner? d.inviteCode: undefined, chats:d.chats, messages:d.messages, people:d.sessions.filter(x=>x.status==='approved'), knocking: s.isOwner? d.sessions.filter(x=>x.status==='pending'): [], declined: s.isOwner? d.sessions.filter(x=>x.status==='declined'): [], playlist:d.playlist, dj:d.dj, inbox: s.isOwner? [...d.inbox].reverse(): [], calls:d.calls };
+  STATE={ me:s, inviteCode: s.isOwner? d.inviteCode: undefined, chats:d.chats, messages:d.messages, people:d.sessions.filter(x=>x.status==='approved'), knocking: s.isOwner? d.sessions.filter(x=>x.status==='pending'): [], declined: s.isOwner? d.sessions.filter(x=>x.status==='declined'): [], playlist:d.playlist, dj:d.dj, inbox: s.isOwner? [...d.inbox].reverse(): [], calls:d.calls, reactions:(d.reactions||[]).filter(x=>x.createdAt>Date.now()-10000) };
   renderState(STATE);
 }
 function renderState(st){
+  // incoming reactions — float them up the screen for everyone
+  (st.reactions||[]).forEach(r=>{ if(r && r.id && !SEEN_REACT.has(r.id)){ SEEN_REACT.add(r.id); showReaction(r.emoji, r.lang); } });
   // chats
   $('chatList').innerHTML = st.chats.map(c=>`<button class="btn small ${c.id===CUR_CHAT?'gold':''}" onclick="setChat('${c.id}')">${esc(c.name)}</button>`).join('') + `<button class="btn small ghost" onclick="newChat()">+ New chat</button>`;
   // messages
@@ -273,14 +357,30 @@ function renderState(st){
   $('messages').innerHTML = msgs.length? msgs.map(m=>`<div class="msg ${m.senderId===TOKEN?'me':''}"><b>${esc(ownerIds.includes(m.senderId)?'Lady Spice':m.sender)}</b> <span class="meta">${fmtTime(m.createdAt)}</span><div>${esc(m.text||'')}</div>${m.mediaUrl? (m.kind==='video'? `<video controls src="${m.mediaUrl}"></video>` : `<img src="${m.mediaUrl}" alt="photo">`) : ''}</div>`).join('') : '<p class="small muted">No messages yet in this chat. Say hello — and remember, photos and videos are saved in the owner’s inbox for safety.</p>';
   // people
   $('peopleList').innerHTML = st.people.map(p=>`<span class="pill"><span class="dot ${p.online?'':'off'}"></span>${esc(p.isOwner?'Lady Spice':p.name)}${p.isOwner?' 👑 owner':''} · ${p.online?'inside now':'away'}</span>`).join('') || '<p class="small">Nobody inside yet.</p>';
-  $('knockList').innerHTML = st.knocking && st.knocking.length ? st.knocking.map(p=>`<div class="msg"><b>${esc(p.name)}</b> · age ${p.age} · ${fmtTime(p.createdAt)}<br><button class="btn small gold" onclick="approve('${p.id}',true)">Approve — let in</button> <button class="btn small ghost" onclick="approve('${p.id}',false)">Decline</button></div>`).join('') : '<p class="small">Nobody is knocking right now.</p>';
+  $('knockList').innerHTML = st.knocking && st.knocking.length ? st.knocking.map(p=>`<div class="msg"><b>${esc(p.name)}</b> · age ${p.age} · ${p.lang==='en'?'🇺🇸 English':'🇪🇸 Español'} · ${fmtTime(p.createdAt)}<br><button class="btn small gold" onclick="approve('${p.id}',true)">Approve — let in</button> <button class="btn small ghost" onclick="approve('${p.id}',false)">Decline</button></div>`).join('') : '<p class="small">Nobody is knocking right now.</p>';
   // DJ
   const cur = st.playlist.find(s=>s.id===st.dj.currentSongId);
   $('djNow').textContent = cur? ('Now playing: '+cur.title) : 'No song playing';
-  $('playlist').innerHTML = st.playlist.length? st.playlist.map(s=>`<div class="song ${s.id===st.dj.currentSongId?'playing':''}"><div><b>${esc(s.title)}</b><br><span class="small">added by ${esc(s.addedBy||'owner')}</span></div><div><button class="btn small" onclick="playSong('${s.id}')">▶️</button>${ME&&ME.isOwner?` <button class="btn small ghost" onclick="removeSong('${s.id}')">Remove</button>`:''}</div></div>`).join('') : '<p class="small">No songs saved yet. The owner can add songs in the DJ box.</p>';
+  $('playlist').innerHTML = st.playlist.length? st.playlist.map(s=>`<div class="song ${s.id===st.dj.currentSongId?'playing':''}"><div><b>${esc(s.title)}</b>${s.youtubeId?' · ▶️ YouTube':''}<br><span class="small">added by ${esc(s.addedBy||'owner')}</span></div><div><button class="btn small" onclick="playSong('${s.id}')">▶️</button>${ME&&ME.isOwner?` <button class="btn small ghost" onclick="removeSong('${s.id}')">Remove</button>`:''}</div></div>`).join('') : '<p class="small">No songs saved yet. The owner can add songs in the DJ box.</p>';
   const player=$('player');
-  if(cur && cur.url && player.dataset.song!==cur.id){ player.src=cur.url; player.dataset.song=cur.id; if(st.dj.playing) player.play().catch(()=>{}); }
-  if(!cur){ player.pause(); }
+  const ytBox=$('ytPlayer'), ytFrame=$('ytFrame');
+  if(cur && cur.youtubeId){
+    player.pause();
+    if(ytBox) ytBox.classList.remove('hidden');
+    ensureYtPlayer();
+    if(st.dj.playing){
+      if(ytFrame && ytFrame.dataset.song!==cur.id){ ytLoad(cur.youtubeId, true); }
+      else if(YT_PLAYER && YT_PLAYER_READY){ try{ if(YT_PLAYER.getPlayerState()!==YT.PlayerState.PLAYING) YT_PLAYER.playVideo(); }catch(e){} }
+    } else if(YT_PLAYER && YT_PLAYER_READY){
+      try{ YT_PLAYER.pauseVideo(); }catch(e){}
+    } else if(ytFrame){ ytFrame.src=''; ytFrame.dataset.song=''; }
+  } else {
+    if(ytBox) ytBox.classList.add('hidden');
+    if(YT_PLAYER && YT_PLAYER_READY){ try{ YT_PLAYER.pauseVideo(); }catch(e){} }
+    else if(ytFrame){ ytFrame.src=''; ytFrame.dataset.song=''; }
+    if(cur && cur.url && player.dataset.song!==cur.id){ player.src=cur.url; player.dataset.song=cur.id; if(st.dj.playing) player.play().catch(()=>{}); }
+    if(!cur){ player.pause(); }
+  }
   // inbox
   if(ME && ME.isOwner){
     $('inboxList').innerHTML = st.inbox.length? st.inbox.map(x=>`<div class="inboxItem"><b>${esc(x.sender)}</b> · ${esc(x.chatName||'')} · ${fmtTime(x.createdAt)}<br>${x.kind==='video'?`<video controls src="${x.mediaUrl}"></video>`:`<img src="${x.mediaUrl}" alt="saved media">`}</div>`).join('') : '<p class="small">Nothing saved yet. Photos and videos sent in chats will appear here.</p>';
@@ -323,7 +423,31 @@ async function addSong(ev){
   else { const d=localInit(); d.playlist.push({id:uid('song_'),title,url:data,addedBy:ME.name,createdAt:Date.now()}); localSave(d); }
   refresh();
 }
+function ytIdFromUrl(url){
+  if(!url) return null;
+  const m = String(url).match(/(?:youtube\.com\/(?:watch\?[^#]*v=|shorts\/|embed\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+async function addYouTubeSong(){
+  if(!ME||!ME.isOwner){ alert('Only the owner (DJ) can add songs.'); return; }
+  const url=($('ytUrl').value||'').trim();
+  const id=ytIdFromUrl(url);
+  if(!id){ alert('That YouTube link does not look right — please paste a full YouTube link.'); return; }
+  const title=($('ytTitle').value||'').trim() || 'YouTube song';
+  if(MODE==='server'){ const r=await api('/api/playlist/add-youtube',{token:TOKEN,title,youtubeId:id,youtubeUrl:url}); if(!r.ok) alert(r.error||'Could not add song.'); }
+  else { const d=localInit(); d.playlist.push({id:uid('song_'),title,url:'https://www.youtube.com/watch?v='+id,youtubeId:id,kind:'youtube',addedBy:ME.name,createdAt:Date.now()}); localSave(d); }
+  $('ytUrl').value=''; $('ytTitle').value='';
+  refresh();
+}
 async function playSong(id){
+  const s0=STATE && STATE.playlist ? STATE.playlist.find(x=>x.id===id) : null;
+  if(s0 && s0.youtubeId){
+    // YouTube songs play in the embedded player on each phone; owner choice syncs via the server.
+    if(MODE==='server'){ if(!ME.isOwner){ $('ytPlayer').classList.remove('hidden'); ytLoad(s0.youtubeId, true); const p=$('player'); p.pause(); return; }
+      await api('/api/playlist/play',{token:TOKEN,songId:id,playing:true}); }
+    else { const d=localInit(); d.dj={currentSongId:id,playing:true}; localSave(d); }
+    refresh(); return;
+  }
   if(MODE==='server'){ if(!ME.isOwner){ // guests can listen locally
       const s=STATE.playlist.find(x=>x.id===id); const p=$('player'); if(s){ p.src=s.url; p.dataset.song=id; p.play().catch(()=>{}); } return; }
     await api('/api/playlist/play',{token:TOKEN,songId:id,playing:true}); }
@@ -331,6 +455,22 @@ async function playSong(id){
   refresh();
 }
 async function djToggle(){
+  const curId = STATE && STATE.dj ? STATE.dj.currentSongId : null;
+  const cur = STATE && STATE.playlist ? STATE.playlist.find(s=>s.id===curId) : null;
+  if(cur && cur.youtubeId){
+    if(YT_PLAYER && YT_PLAYER_READY){
+      try{
+        const st=YT_PLAYER.getPlayerState();
+        if(st===YT.PlayerState.PLAYING){ YT_PLAYER.pauseVideo(); if(ME&&ME.isOwner && MODE==='server') await api('/api/playlist/play',{token:TOKEN,songId:curId,playing:false}); }
+        else { YT_PLAYER.playVideo(); if(ME&&ME.isOwner && MODE==='server') await api('/api/playlist/play',{token:TOKEN,songId:curId,playing:true}); }
+      }catch(e){}
+      return;
+    }
+    const f=$('ytFrame');
+    if(f && f.src){ f.src=''; f.dataset.song=''; if(ME&&ME.isOwner && MODE==='server') await api('/api/playlist/play',{token:TOKEN,songId:curId,playing:false}); }
+    else { await playSong(curId); }
+    return;
+  }
   const p=$('player');
   if(p.paused){ p.play().catch(()=>{}); if(ME&&ME.isOwner && STATE && STATE.dj.currentSongId){ if(MODE==='server') await api('/api/playlist/play',{token:TOKEN,songId:STATE.dj.currentSongId,playing:true}); } }
   else { p.pause(); if(ME&&ME.isOwner && STATE){ if(MODE==='server') await api('/api/playlist/play',{token:TOKEN,songId:STATE.dj.currentSongId,playing:false}); } }
@@ -341,10 +481,305 @@ async function djNext(){
   const next=STATE.playlist[(i+1)%STATE.playlist.length];
   await playSong(next.id);
 }
+// ----- Whole-playlist repeat: when a song ends, move to the next one;
+// ----- at the end of the list, start again from the top. -----
+// The server only advances when the song that ended is still the current
+// one, so if several phones notice the end at once, the list moves one step.
+async function advancePlaylist(fromSongId){
+  if(!STATE||!STATE.playlist.length) return;
+  const cur = STATE.playlist.find(s=>s.id===STATE.dj.currentSongId);
+  if(!cur || (fromSongId && cur.id!==fromSongId)) return;
+  if(MODE==='server'){ await api('/api/playlist/advance',{token:TOKEN,fromSongId:cur.id}); }
+  else { const d=localInit(); const i=d.playlist.findIndex(s=>s.id===d.dj.currentSongId); const next=d.playlist[(i+1)%d.playlist.length]; if(next) d.dj={currentSongId:next.id,playing:true}; localSave(d); }
+  refresh();
+}
+// Uploaded songs: the audio element no longer loops one song — when it
+// ends, the whole list moves on.
+(function(){
+  const p=document.getElementById('player');
+  if(p) p.addEventListener('ended', ()=>{ const id=p.dataset.song; if(id) advancePlaylist(id); });
+})();
+// YouTube songs: the embedded player tells us when a video ends.
+let YT_PLAYER=null, YT_PLAYER_READY=false, YT_PENDING_ID=null;
+function ensureYtPlayer(){
+  if(YT_PLAYER || !window.YT || !YT.Player) return;
+  const f=$('ytFrame'); if(!f || !f.src || f.src.indexOf('youtube.com/embed')===-1) return;
+  try{ YT_PLAYER=new YT.Player('ytFrame',{events:{onReady:()=>{ YT_PLAYER_READY=true; if(YT_PENDING_ID){ const id=YT_PENDING_ID; YT_PENDING_ID=null; ytLoad(id, true); } }, onStateChange:(e)=>{ if(e.data===YT.PlayerState.ENDED){ const id=f.dataset.song; if(id) advancePlaylist(id); } } }}); }catch(e){ YT_PLAYER=null; }
+}
+function onYouTubeIframeAPIReady(){ ensureYtPlayer(); }
+function ytLoad(id, autoplay){
+  const f=$('ytFrame'); if(!f) return;
+  f.dataset.song=id;
+  ensureYtPlayer();
+  if(YT_PLAYER && YT_PLAYER_READY){
+    try{ if(autoplay) YT_PLAYER.loadVideoById(id); else YT_PLAYER.cueVideoById(id); return; }catch(e){ YT_PLAYER=null; }
+  }
+  if(YT_PLAYER && !YT_PLAYER_READY){ YT_PENDING_ID=id; return; }
+  f.src='https://www.youtube.com/embed/'+id+'?autoplay='+(autoplay?1:0)+'&rel=0&enablejsapi=1';
+  ensureYtPlayer(); // the iframe now has an embed src, so the API can bind to it
+}
 async function removeSong(id){
   if(MODE==='server'){ await api('/api/playlist/remove',{token:TOKEN,songId:id}); }
   else { const d=localInit(); d.playlist=d.playlist.filter(x=>x.id!==id); localSave(d); }
   refresh();
+}
+// ----- Floating reactions (owner sends, everyone sees + hears) -----
+function reactionSound(emoji, lang){
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    const ctx = new AC();
+    if(emoji==='👏'){
+      // applause: several quick claps
+      for(let i=0;i<6;i++){
+        const t = ctx.currentTime + i*0.09;
+        const dur = 0.06, buf = ctx.createBuffer(1, ctx.sampleRate*dur, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for(let j=0;j<ch.length;j++) ch[j] = (Math.random()*2-1) * (1 - j/ch.length);
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const g = ctx.createGain(); g.gain.value = 0.5;
+        src.connect(g); g.connect(ctx.destination); src.start(t);
+      }
+    } else if(emoji==='🎈'){
+      // balloons: a cheerful voice says "Yay!" with festive pops — only the cake says Happy Birthday
+      try{
+        const u = new SpeechSynthesisUtterance('Yay!');
+        u.lang = 'en-US'; u.rate = 1.0; u.pitch = 1.2;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const enVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('en') === 0);
+        const en = enVoices.find(v => /female|samantha|zira|aria|jenny|google us english/i.test(v.name)) || enVoices[0];
+        if(en) u.voice = en;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+      [523, 659, 784, 880, 1047].forEach((f,i)=>{
+        const t = ctx.currentTime + i*0.09;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+0.18);
+        o.start(t); o.stop(t+0.2);
+      });
+    } else if(emoji==='💔'){
+      // loser: one language per button — Spanish button says it in Spanish, English button in English
+      try{
+        const voices = window.speechSynthesis.getVoices() || [];
+        if(lang !== 'en'){
+          const esVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('es') === 0);
+          const es = esVoices.find(v => /female|femenina|mujer|paulina|luc[ií]a|m[oó]nica|sabina|helena|laura|carmen|google espa[nñ]ol/i.test(v.name)) || esVoices[0];
+          const uEs = new SpeechSynthesisUtterance('¡Eres el perdedor!');
+          uEs.lang = 'es-ES'; uEs.rate = 0.9; uEs.pitch = 0.9;
+          if(es) uEs.voice = es;
+          window.speechSynthesis.speak(uEs);
+        }
+        if(lang !== 'es'){
+          const enVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('en') === 0);
+          const en = enVoices.find(v => /female|samantha|zira|aria|jenny|google us english/i.test(v.name)) || enVoices[0];
+          const uEn = new SpeechSynthesisUtterance('You are the loser!');
+          uEn.lang = 'en-US'; uEn.rate = 0.9; uEn.pitch = 0.9;
+          if(en) uEn.voice = en;
+          window.speechSynthesis.speak(uEn);
+        }
+      }catch(e){}
+      [392, 370, 349, 311].forEach((f,i)=>{
+        const t = ctx.currentTime + i*0.28;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sawtooth'; o.frequency.value=f;
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t+0.03); g.gain.exponentialRampToValueAtTime(0.0001, t+0.3);
+        o.start(t); o.stop(t+0.32);
+      });
+    } else if(emoji==='🏆'){
+      // winner: one language per button — Spanish button says it in Spanish, English button in English, with a little victory fanfare
+      try{
+        const voices = window.speechSynthesis.getVoices() || [];
+        if(lang !== 'en'){
+          const esVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('es') === 0);
+          const es = esVoices.find(v => /female|femenina|mujer|paulina|luc[ií]a|m[oó]nica|sabina|helena|laura|carmen|google espa[nñ]ol/i.test(v.name)) || esVoices[0];
+          const uEs = new SpeechSynthesisUtterance('¡Eres el ganador!');
+          uEs.lang = 'es-ES'; uEs.rate = 0.95; uEs.pitch = 1.15;
+          if(es) uEs.voice = es;
+          window.speechSynthesis.speak(uEs);
+        }
+        if(lang !== 'es'){
+          const enVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('en') === 0);
+          const en = enVoices.find(v => /female|samantha|zira|aria|jenny|google us english/i.test(v.name)) || enVoices[0];
+          const uEn = new SpeechSynthesisUtterance('You are the winner!');
+          uEn.lang = 'en-US'; uEn.rate = 0.95; uEn.pitch = 1.15;
+          if(en) uEn.voice = en;
+          window.speechSynthesis.speak(uEn);
+        }
+      }catch(e){}
+      [523, 659, 784, 1047].forEach((f,i)=>{
+        const t = ctx.currentTime + i*0.13;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='triangle'; o.frequency.value=f;
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+0.35);
+        o.start(t); o.stop(t+0.4);
+      });
+    } else if(emoji==='🙌'){
+      // high five: a cheerful voice says "High five!" with one crisp clap
+      try{
+        const u = new SpeechSynthesisUtterance('High five!');
+        u.lang = 'en-US'; u.rate = 1.0; u.pitch = 1.1;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const enVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('en') === 0);
+        const en = enVoices.find(v => /female|samantha|zira|aria|jenny|google us english/i.test(v.name)) || enVoices[0];
+        if(en) u.voice = en;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+      const t = ctx.currentTime;
+      const dur = 0.12, buf = ctx.createBuffer(1, ctx.sampleRate*dur, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for(let j=0;j<ch.length;j++) ch[j] = (Math.random()*2-1) * Math.pow(1 - j/ch.length, 2);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const flt = ctx.createBiquadFilter(); flt.type='bandpass'; flt.frequency.value=1800; flt.Q.value=1.2;
+      const g = ctx.createGain(); g.gain.value=0.6;
+      src.connect(flt); flt.connect(g); g.connect(ctx.destination); src.start(t);
+    } else if(emoji==='😴'){
+      // sleepy: a soft snore, then slow, droopy descending notes — for a boring moment or a joke that was not funny
+      [0, 0.7].forEach((delay)=>{
+        const t = ctx.currentTime + delay;
+        const dur = 0.55, buf = ctx.createBuffer(1, ctx.sampleRate*dur, ctx.sampleRate);
+        const ch = buf.getChannelData(0);
+        for(let j=0;j<ch.length;j++) ch[j] = (Math.random()*2-1) * Math.sin(Math.PI * j/ch.length);
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        const flt = ctx.createBiquadFilter(); flt.type='lowpass'; flt.frequency.value=300;
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t+0.15); g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+        src.connect(flt); flt.connect(g); g.connect(ctx.destination); src.start(t);
+      });
+      [392, 330, 262, 196].forEach((f,i)=>{
+        const t = ctx.currentTime + i*0.35;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t+0.05); g.gain.exponentialRampToValueAtTime(0.0001, t+0.4);
+        o.start(t); o.stop(t+0.45);
+      });
+    } else if(emoji==='👎'){
+      // boo: a low crowd groan, and a voice says "Boo!"
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type='sawtooth';
+      o.frequency.setValueAtTime(300, ctx.currentTime); o.frequency.exponentialRampToValueAtTime(140, ctx.currentTime+0.9);
+      o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.0001, ctx.currentTime); g.gain.exponentialRampToValueAtTime(0.2, ctx.currentTime+0.05); g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime+1.0);
+      o.start(ctx.currentTime); o.stop(ctx.currentTime+1.0);
+      try{
+        const u = new SpeechSynthesisUtterance('Boo!');
+        u.lang = 'en-US'; u.rate = 0.8; u.pitch = 0.5;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const enVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('en') === 0);
+        const en = enVoices.find(v => /female|samantha|zira|aria|jenny|google us english/i.test(v.name)) || enVoices[0];
+        if(en) u.voice = en;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+    } else if(emoji==='🎂'){
+      // cake: a voice says "Happy Birthday!"
+      try{
+        const u = new SpeechSynthesisUtterance('Happy Birthday!');
+        u.lang = 'en-US'; u.rate = 0.9; u.pitch = 1.1;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const enVoices = voices.filter(v => (v.lang || '').toLowerCase().indexOf('en') === 0);
+        const en = enVoices.find(v => /female|samantha|zira|aria|jenny|google us english/i.test(v.name)) || enVoices[0];
+        if(en) u.voice = en;
+        window.speechSynthesis.speak(u);
+      }catch(e){}
+      [523, 659, 784, 1047].forEach((f,i)=>{
+        const t = ctx.currentTime + i*0.12;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+0.3);
+        o.start(t); o.stop(t+0.35);
+      });
+    } else if(emoji==='😈'){
+      // demon / evil: a low, mischievous little laugh
+      [220, 175, 140].forEach((f,i)=>{
+        const t = ctx.currentTime + i*0.16;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sawtooth'; o.frequency.value=f;
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+0.18);
+        o.start(t); o.stop(t+0.2);
+      });
+    } else if(emoji==='🤡'){
+      // clown: two playful little honks
+      [0, 0.18].forEach((delay)=>{
+        const t = ctx.currentTime + delay;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='square';
+        o.frequency.setValueAtTime(420, t); o.frequency.exponentialRampToValueAtTime(620, t+0.08);
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.15, t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+0.14);
+        o.start(t); o.stop(t+0.16);
+      });
+    } else if(emoji==='💋'){
+      // kisses: a little "muah" smack, twice
+      [0, 0.22].forEach((delay)=>{
+        const t = ctx.currentTime + delay;
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sine';
+        o.frequency.setValueAtTime(900, t); o.frequency.exponentialRampToValueAtTime(280, t+0.14);
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+0.16);
+        o.start(t); o.stop(t+0.2);
+      });
+    } else {
+      // hearts / smiles / fire: a soft little chime
+      [660, 880].forEach((f,i)=>{
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        o.connect(g); g.connect(ctx.destination);
+        const t = ctx.currentTime + i*0.12;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t+0.02); g.gain.exponentialRampToValueAtTime(0.0001, t+0.35);
+        o.start(t); o.stop(t+0.4);
+      });
+    }
+    setTimeout(()=>{ try{ ctx.close(); }catch(e){} }, 1200);
+  }catch(e){}
+}
+function showReaction(emoji, lang){
+  const layer = $('fxLayer'); if(!layer) return;
+  reactionSound(emoji, lang);
+  const count = emoji==='🎈' ? 28 : (emoji==='🏆' || emoji==='💔') ? 22 : 14; // balloons fill the screen — for a win, a birthday, or someone who opened up
+  for(let i=0;i<count;i++){
+    const s = document.createElement('span');
+    s.className = 'fxEmoji'; s.textContent = emoji;
+    s.style.left = (4 + Math.random()*88) + '%';
+    s.style.fontSize = (26 + Math.random()*20) + 'px';
+    s.style.animationDelay = (Math.random()*0.7) + 's';
+    layer.appendChild(s);
+    setTimeout(()=>{ s.remove(); }, 3600);
+  }
+}
+// Golden chilis rising up the screen when a guest enters — with the voice welcome.
+function showChilis(){
+  const layer = $('fxLayer'); if(!layer) return;
+  for(let i=0;i<18;i++){
+    const s = document.createElement('img');
+    s.className = 'fxEmoji'; s.src = 'assets/gold-chili-3d-ornate.png'; s.alt = '';
+    s.style.left = (4 + Math.random()*88) + '%';
+    s.style.width = (38 + Math.random()*28) + 'px';
+    s.style.animationDelay = (Math.random()*1.2) + 's';
+    layer.appendChild(s);
+    setTimeout(()=>{ s.remove(); }, 4200);
+  }
+  // small Lady Spice logos rising together with the chilis — Y and S joined, like the fixed version
+  for(let i=0;i<8;i++){
+    const s = document.createElement('img');
+    s.className = 'fxEmoji'; s.src = 'assets/lady-spice-small-connected.png'; s.alt = '';
+    s.style.left = (4 + Math.random()*88) + '%';
+    s.style.width = (70 + Math.random()*40) + 'px';
+    s.style.animationDelay = (Math.random()*1.2) + 's';
+    layer.appendChild(s);
+    setTimeout(()=>{ s.remove(); }, 4200);
+  }
+}
+async function sendReaction(emoji, lang){
+  if(!ME||!ME.isOwner){ alert('Only the owner can send reactions.'); return; }
+  showReaction(emoji, lang); // show right away on her own phone
+  if(MODE==='server'){ await api('/api/react',{token:TOKEN,emoji,lang:lang||null}); }
+  else { const d=localInit(); d.reactions = d.reactions||[]; d.reactions.push({id:uid('r_'),emoji,lang:lang||null,by:ME.name,createdAt:Date.now()}); if(d.reactions.length>50) d.reactions=d.reactions.slice(-50); localSave(d); }
 }
 // ----- Calls / video battles (WebRTC, peer-to-peer) -----
 async function startCall(kind){
@@ -365,11 +800,83 @@ async function pollSignals(){
   if(!PC) return;
   const r = await api('/api/signal?token='+encodeURIComponent(TOKEN)+'&since='+LAST_SIG);
   if(r.ok){ for(const s of r.signals){ LAST_SIG=Math.max(LAST_SIG,s.createdAt);
+    // owner's voice-only mic is handled by pollHostOffers on its own connection, never by the battle PC
+    if(s.data && s.data.hostMic) continue;
     if(s.type==='offer' && !PC.remoteDescription){ await PC.setRemoteDescription(new RTCSessionDescription(s.data)); const ans=await PC.createAnswer(); await PC.setLocalDescription(ans); await api('/api/signal',{token:TOKEN,to:s.from,type:'answer',data:ans}); }
     else if(s.type==='answer'){ await PC.setRemoteDescription(new RTCSessionDescription(s.data)); }
     else if(s.type==='ice'){ try{ await PC.addIceCandidate(new RTCIceCandidate(s.data)); }catch(e){} }
   } }
   setTimeout(pollSignals, 2000);
+}
+// ----- Owner host mic: talk during a battle, voice only, camera off -----
+async function toggleHostMic(){ if(HOST_MIC_ON) endHostMic(); else startHostMic(); }
+async function startHostMic(){
+  if(!ME || !ME.isOwner){ alert('Only the owner can use the host mic.'); return; }
+  if(MODE!=='server'){ $('hostMicStatus').textContent='The host mic needs the live server — it does not work in static mode.'; return; }
+  try{
+    HOST_STREAM = await navigator.mediaDevices.getUserMedia({audio:true, video:false});
+    const peers = (STATE && STATE.people ? STATE.people : []).filter(p=>p.online && !p.isOwner);
+    if(!peers.length){ HOST_STREAM.getTracks().forEach(t=>t.stop()); HOST_STREAM=null; $('hostMicStatus').textContent='Nobody is inside right now — start the mic when the battlers are in.'; return; }
+    for(const peer of peers){
+      const pc = new RTCPeerConnection();
+      HOST_STREAM.getTracks().forEach(t=>pc.addTrack(t, HOST_STREAM));
+      pc.onicecandidate = e=>{ if(e.candidate) api('/api/signal',{token:TOKEN,to:peer.id,type:'ice',data:{candidate:e.candidate,hostMic:true}}); };
+      HOST_PCS[peer.id] = pc;
+      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+      await api('/api/signal',{token:TOKEN,to:peer.id,type:'offer',data:{type:offer.type, sdp:offer.sdp, hostMic:true}});
+    }
+    HOST_MIC_ON = true; LAST_SIG_HOST = Date.now();
+    $('hostMicBtn').textContent = '🔇 Apagar mi mic';
+    $('hostMicStatus').textContent = '🎙️ Hablando — te escuchan pero no te ven. Your camera is off.';
+    pollHostSignals();
+  }catch(e){ $('hostMicStatus').textContent='Could not start the microphone: '+e.message+'. Please allow the microphone and try again.'; }
+}
+async function pollHostSignals(){
+  if(!HOST_MIC_ON) return;
+  const r = await api('/api/signal?token='+encodeURIComponent(TOKEN)+'&since='+LAST_SIG_HOST);
+  if(r.ok){ for(const s of r.signals){ LAST_SIG_HOST=Math.max(LAST_SIG_HOST,s.createdAt);
+    if(!s.data || !s.data.hostMic) continue;
+    const pc = HOST_PCS[s.from]; if(!pc) continue;
+    if(s.type==='answer'){ try{ await pc.setRemoteDescription(new RTCSessionDescription({type:s.data.type, sdp:s.data.sdp})); }catch(e){} }
+    else if(s.type==='ice'){ try{ await pc.addIceCandidate(new RTCIceCandidate(s.data.candidate)); }catch(e){} }
+  } }
+  setTimeout(pollHostSignals, 2000);
+}
+function endHostMic(){
+  Object.values(HOST_PCS).forEach(pc=>{ try{ pc.close(); }catch(e){} });
+  HOST_PCS = {};
+  if(HOST_STREAM){ HOST_STREAM.getTracks().forEach(t=>t.stop()); HOST_STREAM=null; }
+  HOST_MIC_ON = false;
+  if(MODE==='server') api('/api/signal',{token:TOKEN,to:'all',type:'hostMicOff',data:{hostMic:true}});
+  $('hostMicBtn').textContent = '🎙️ Hablar sin que me vean';
+  $('hostMicStatus').textContent = 'Mic apagado.';
+}
+// Listens for the owner's voice-only mic even when nobody is in a call —
+// so guests who are just chatting in the main chat hear her too.
+let LAST_SIG_GUEST_HOST = 0;
+async function pollHostOffers(){
+  if(MODE!=='server' || !TOKEN) return;
+  const r = await api('/api/signal?token='+encodeURIComponent(TOKEN)+'&since='+LAST_SIG_GUEST_HOST);
+  if(r.ok){ for(const s of r.signals){ LAST_SIG_GUEST_HOST=Math.max(LAST_SIG_GUEST_HOST,s.createdAt);
+    if(!s.data || !s.data.hostMic) continue;
+    if(s.type==='hostMicOff'){
+      if(HOST_IN_PC){ try{ HOST_IN_PC.close(); }catch(e){} HOST_IN_PC=null; }
+      $('hostAudio').srcObject=null;
+      continue;
+    }
+    if(s.type==='offer' && !HOST_IN_PC){
+      try{
+        HOST_IN_PC = new RTCPeerConnection();
+        HOST_IN_PC.ontrack = e=>{ $('hostAudio').srcObject = e.streams[0]; };
+        HOST_IN_PC.onicecandidate = e=>{ if(e.candidate) api('/api/signal',{token:TOKEN,to:s.from,type:'ice',data:{candidate:e.candidate,hostMic:true}}); };
+        await HOST_IN_PC.setRemoteDescription(new RTCSessionDescription({type:s.data.type, sdp:s.data.sdp}));
+        const ans = await HOST_IN_PC.createAnswer(); await HOST_IN_PC.setLocalDescription(ans);
+        await api('/api/signal',{token:TOKEN,to:s.from,type:'answer',data:{type:ans.type, sdp:ans.sdp, hostMic:true}});
+      }catch(e){}
+    }
+    else if(s.type==='ice' && HOST_IN_PC){ try{ await HOST_IN_PC.addIceCandidate(new RTCIceCandidate(s.data.candidate)); }catch(e){} }
+  } }
+  setTimeout(pollHostOffers, 2000);
 }
 function endCall(){ if(PC){ PC.close(); PC=null; } if(LOCAL_STREAM){ LOCAL_STREAM.getTracks().forEach(t=>t.stop()); LOCAL_STREAM=null; } $('selfVideo').srcObject=null; $('peerVideo').srcObject=null; $('callStatus').textContent='Call ended.'; }
 // ----- Invite / QR -----
@@ -410,6 +917,7 @@ async function scanFile(ev){
     else { const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN); if(s && s.status==='approved'){ ME=s; return openMain(); } if(s && s.status==='pending'){ return showWaiting(); } }
     TOKEN=null; localStorage.removeItem('ls-token');
   }
+  showChilis(); // golden chilis rising on the entry screen too, before entering
 })();
 </script>
 </body>

@@ -44,6 +44,7 @@ let db = {
   inbox: [],              // {id, sender, chatId, chatName, kind, mediaUrl, mediaName, createdAt} — owner only
   signals: [],            // {id, to, from, type, data, createdAt} — WebRTC signalling
   calls: [],              // {id, chatId, kind: call|battle, by, status, createdAt}
+  reactions: [],          // {id, emoji, by, createdAt} — owner-sent floating reactions (applause, hearts, smiles)
 };
 function load() {
   try { if (fs.existsSync(DATA_FILE)) db = { ...db, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) }; } catch (e) { console.error('load data.json failed', e.message); }
@@ -70,7 +71,8 @@ function readBody(req) {
 }
 function sessionOf(token) { return db.sessions.find(s => s.id === token) || null; }
 function isOwner(token) { const s = sessionOf(token); return !!(s && s.isOwner && s.status === 'approved'); }
-function publicSession(s) { return { id: s.id, name: s.name, age: s.age, isOwner: s.isOwner, status: s.status, online: Date.now() - s.lastSeen < 45000, lastSeen: s.lastSeen, createdAt: s.createdAt }; }
+function publicSession(s) { return { id: s.id, name: s.name, age: s.age, lang: s.lang || 'es', isOwner: s.isOwner, status: s.status, online: Date.now() - s.lastSeen < 45000, lastSeen: s.lastSeen, createdAt: s.createdAt }; }
+function pickLang(b) { return (b && b.lang === 'en') ? 'en' : 'es'; }
 function saveMedia(dataUrl, prefix) {
   // dataUrl like data:image/jpeg;base64,....  -> file in uploads/
   const m = /^data:([a-z]+\/[a-z0-9.+-]+);base64,(.+)$/i.exec(dataUrl || '');
@@ -101,13 +103,14 @@ const server = http.createServer(async (req, res) => {
       // Owner already exists: let the same owner back in with the same name + date of birth.
       const os = db.sessions.find(x => x.id === db.owner.sessionId);
       if (os && String(b.name || '').trim().toLowerCase() === String(os.name || '').trim().toLowerCase() && String(b.dob || '') === String(os.dob || '')) {
+        if (b.lang) os.lang = pickLang(b);
         os.lastSeen = Date.now(); save();
         return send(res, 200, { ok: true, session: publicSession(os), token: os.id, inviteCode: db.inviteCode });
       }
       return send(res, 403, { ok: false, error: 'An owner already exists. Please enter with the invite code, or enter as owner with the same name and date of birth you used the first time.' });
     }
     if (!b.name || !b.dob || ageOf(b.dob) < 18) return send(res, 400, { ok: false, error: 'Owner must be 18 or older. Please enter your name and date of birth.' });
-    const s = { id: uid('s_'), name: String(b.name).slice(0, 60), dob: b.dob, age: ageOf(b.dob), isOwner: true, status: 'approved', createdAt: Date.now(), lastSeen: Date.now() };
+    const s = { id: uid('s_'), name: String(b.name).slice(0, 60), dob: b.dob, age: ageOf(b.dob), lang: pickLang(b), isOwner: true, status: 'approved', createdAt: Date.now(), lastSeen: Date.now() };
     db.owner = { sessionId: s.id, name: s.name, createdAt: s.createdAt };
     db.inviteCode = genCode();
     db.sessions.push(s); save();
@@ -120,7 +123,7 @@ const server = http.createServer(async (req, res) => {
     if (!b.name || !b.dob) return send(res, 400, { ok: false, error: 'Please enter your name and date of birth.' });
     if (ageOf(b.dob) < 18) return send(res, 403, { ok: false, error: 'Lady Spice is 18+ only. You must be 18 or older to join.' });
     if (String(b.code || '').trim().toUpperCase() !== db.inviteCode) return send(res, 403, { ok: false, error: 'That invite code does not match. Please check the code or scan the QR again.' });
-    const s = { id: uid('s_'), name: String(b.name).slice(0, 60), dob: b.dob, age: ageOf(b.dob), isOwner: false, status: 'pending', createdAt: Date.now(), lastSeen: Date.now() };
+    const s = { id: uid('s_'), name: String(b.name).slice(0, 60), dob: b.dob, age: ageOf(b.dob), lang: pickLang(b), isOwner: false, status: 'pending', createdAt: Date.now(), lastSeen: Date.now() };
     db.sessions.push(s); save();
     return send(res, 200, { ok: true, session: publicSession(s), token: s.id, status: 'pending' });
   }
@@ -160,6 +163,7 @@ const server = http.createServer(async (req, res) => {
       playlist: db.playlist, dj: db.dj,
       inbox: ownerView ? db.inbox.slice(-200).reverse() : [],
       calls: db.calls.slice(-10),
+      reactions: db.reactions.filter(x => x.createdAt > Date.now() - 10000),
     });
   }
 
@@ -203,6 +207,15 @@ const server = http.createServer(async (req, res) => {
     db.playlist.push(song); save();
     return send(res, 200, { ok: true, song });
   }
+  if (p === '/api/playlist/add-youtube' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can add songs.' });
+    const id = String(b.youtubeId || '').trim();
+    if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return send(res, 400, { ok: false, error: 'That YouTube link does not look right. Please paste a full YouTube link.' });
+    const song = { id: uid('song_'), title: String(b.title || 'YouTube song').slice(0, 80), url: 'https://www.youtube.com/watch?v=' + id, youtubeId: id, kind: 'youtube', addedBy: sessionOf(b.token).name, createdAt: Date.now() };
+    db.playlist.push(song); save();
+    return send(res, 200, { ok: true, song });
+  }
   if (p === '/api/playlist/remove' && req.method === 'POST') {
     const b = await readBody(req);
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can remove songs.' });
@@ -215,6 +228,35 @@ const server = http.createServer(async (req, res) => {
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can control the music.' });
     db.dj = { currentSongId: b.songId || null, playing: !!b.playing, startedAt: b.playing ? Date.now() : null };
     save(); return send(res, 200, { ok: true, dj: db.dj });
+  }
+  if (p === '/api/playlist/advance' && req.method === 'POST') {
+    // Called when a song ends on any phone: move to the next song, and at
+    // the end of the list start again from the top, so the whole list
+    // repeats. Any approved guest may call it, so the music keeps flowing
+    // even when the owner steps away — but it only advances when the song
+    // that just ended is still the current one, so several phones noticing
+    // the end at once still move the list a single step.
+    const b = await readBody(req);
+    const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Please enter Lady Spice first.' });
+    if (!db.playlist.length || !db.dj.playing || db.dj.currentSongId !== b.fromSongId) return send(res, 200, { ok: true, dj: db.dj, advanced: false });
+    const i = db.playlist.findIndex(x => x.id === db.dj.currentSongId);
+    const next = db.playlist[(i + 1) % db.playlist.length];
+    db.dj = { currentSongId: next.id, playing: true, startedAt: Date.now() };
+    save(); return send(res, 200, { ok: true, dj: db.dj, advanced: true });
+  }
+
+  if (p === '/api/react' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can send reactions.' });
+    const emoji = String(b.emoji || '');
+    if (!['👏', '❤️', '😊', '🔥', '💋', '😈', '🤡', '🎈', '🎂', '👎', '😴', '🙌', '🏆', '💔'].includes(emoji)) return send(res, 400, { ok: false, error: 'Unknown reaction.' });
+    const lang = (b.lang === 'es' || b.lang === 'en') ? b.lang : null;
+    const r = { id: uid('r_'), emoji, lang, by: sessionOf(b.token).name, createdAt: Date.now() };
+    db.reactions.push(r);
+    if (db.reactions.length > 50) db.reactions = db.reactions.slice(-50);
+    save();
+    return send(res, 200, { ok: true, reaction: r });
   }
 
   if (p === '/api/call' && req.method === 'POST') {
