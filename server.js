@@ -45,6 +45,9 @@ let db = {
   signals: [],            // {id, to, from, type, data, createdAt} — WebRTC signalling
   calls: [],              // {id, chatId, kind: call|battle, by, status, createdAt}
   reactions: [],          // {id, emoji, by, createdAt} — owner-sent floating reactions (applause, hearts, smiles)
+  battleInvites: [],      // {id, from, fromName, to, toName, status: pending|accepted|declined, createdAt, updatedAt}
+  battle: null,           // {id, participants: [{id, name, isOwner}], createdAt} — the one live video battle (max 4)
+  dailyPhrase: { text: '', updatedAt: 0 }, // the owner's phrase of the day
 };
 function load() {
   try { if (fs.existsSync(DATA_FILE)) db = { ...db, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) }; } catch (e) { console.error('load data.json failed', e.message); }
@@ -55,6 +58,22 @@ function save() {
   saveTimer = setTimeout(() => { try { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); } catch (e) { console.error('save failed', e.message); } }, 200);
 }
 load();
+
+// Battle invites expire after 90 seconds without an answer; a battle left
+// with only its inviter and no live invite is gone, so the next invite
+// starts fresh. Declined/accepted invites linger 15s so the inviter sees it.
+function pruneBattles() {
+  const now = Date.now();
+  let changed = false;
+  const before = db.battleInvites.length;
+  db.battleInvites = db.battleInvites.filter(x => x.status === 'pending' ? (now - x.createdAt < 90000) : (now - (x.updatedAt || x.createdAt) < 15000));
+  if (db.battleInvites.length !== before) changed = true;
+  if (db.battle && db.battle.participants.length <= 1) {
+    const hasLiveInvite = db.battleInvites.some(x => x.status === 'pending' && db.battle.participants.some(p => p.id === x.from));
+    if (!hasLiveInvite) { db.battle = null; changed = true; }
+  }
+  if (changed) save();
+}
 
 function send(res, code, obj) {
   const body = JSON.stringify(obj);
@@ -154,6 +173,7 @@ const server = http.createServer(async (req, res) => {
     if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved yet. Please wait for the owner.' });
     s.lastSeen = Date.now();
     const ownerView = s.isOwner;
+    pruneBattles();
     return send(res, 200, {
       ok: true, me: publicSession(s), inviteCode: ownerView ? db.inviteCode : undefined,
       chats: db.chats, messages: db.messages.slice(-300),
@@ -164,6 +184,9 @@ const server = http.createServer(async (req, res) => {
       inbox: ownerView ? db.inbox.slice(-200).reverse() : [],
       calls: db.calls.slice(-10),
       reactions: db.reactions.filter(x => x.createdAt > Date.now() - 10000),
+      battle: db.battle,
+      battleInvites: db.battleInvites.filter(x => (x.to === s.id || x.from === s.id)),
+      dailyPhrase: db.dailyPhrase,
     });
   }
 
@@ -250,13 +273,69 @@ const server = http.createServer(async (req, res) => {
     const b = await readBody(req);
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can send reactions.' });
     const emoji = String(b.emoji || '');
-    if (!['👏', '❤️', '😊', '🔥', '💋', '😈', '🤡', '🎈', '🎂', '👎', '😴', '🙌', '🏆', '💔'].includes(emoji)) return send(res, 400, { ok: false, error: 'Unknown reaction.' });
+    if (!['👏', '❤️', '😊', '🔥', '💋', '😈', '🤡', '🎈', '🎂', '👎', '😴', '🙌', '🏆', '💔', '🫰'].includes(emoji)) return send(res, 400, { ok: false, error: 'Unknown reaction.' });
     const lang = (b.lang === 'es' || b.lang === 'en') ? b.lang : null;
-    const r = { id: uid('r_'), emoji, lang, by: sessionOf(b.token).name, createdAt: Date.now() };
+    // target: the session id of the battler the owner tapped — null means the whole chat
+    const target = (typeof b.target === 'string' && db.sessions.some(x => x.id === b.target && x.status === 'approved')) ? b.target : null;
+    const r = { id: uid('r_'), emoji, lang, target, by: sessionOf(b.token).name, createdAt: Date.now() };
     db.reactions.push(r);
     if (db.reactions.length > 50) db.reactions = db.reactions.slice(-50);
     save();
     return send(res, 200, { ok: true, reaction: r });
+  }
+
+  // ----- Video battles: invite from the chat, up to 4 people -----
+  if (p === '/api/battle/invite' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    const to = db.sessions.find(x => x.id === b.to && x.status === 'approved');
+    if (!to || to.id === s.id) return send(res, 400, { ok: false, error: 'That person is not inside right now.' });
+    pruneBattles();
+    const inBattle = db.battle && db.battle.participants.some(x => x.id === s.id);
+    const n = db.battle ? db.battle.participants.length : 0;
+    if (inBattle && n >= 4) return send(res, 400, { ok: false, error: 'The battle is full (4 people max).' });
+    if (!inBattle && n >= 3) return send(res, 400, { ok: false, error: 'The battle is full (4 people max).' });
+    if (!db.battle) db.battle = { id: uid('battle_'), participants: [{ id: s.id, name: s.name, isOwner: s.isOwner }], createdAt: Date.now() };
+    else if (!inBattle) db.battle.participants.push({ id: s.id, name: s.name, isOwner: s.isOwner });
+    const inv = { id: uid('binv_'), from: s.id, fromName: s.name, to: to.id, toName: to.name, status: 'pending', createdAt: Date.now(), updatedAt: Date.now() };
+    db.battleInvites.push(inv); save();
+    return send(res, 200, { ok: true, invite: inv, battle: db.battle });
+  }
+  if (p === '/api/battle/respond' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    pruneBattles();
+    const inv = db.battleInvites.find(x => x.id === b.inviteId && x.to === s.id && x.status === 'pending');
+    if (!inv) return send(res, 404, { ok: false, error: 'That invite is gone.' });
+    inv.status = b.accept ? 'accepted' : 'declined'; inv.updatedAt = Date.now();
+    if (b.accept && db.battle) {
+      if (db.battle.participants.length >= 4) { inv.status = 'declined'; save(); return send(res, 400, { ok: false, error: 'The battle is full (4 people max).' }); }
+      if (!db.battle.participants.some(x => x.id === s.id)) db.battle.participants.push({ id: s.id, name: s.name, isOwner: s.isOwner });
+    }
+    save(); return send(res, 200, { ok: true, invite: inv, battle: db.battle });
+  }
+  if (p === '/api/battle/join' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    if (!db.battle) return send(res, 400, { ok: false, error: 'No battle live right now.' });
+    if (db.battle.participants.length >= 4) return send(res, 400, { ok: false, error: 'The battle is full (4 people max).' });
+    if (!db.battle.participants.some(x => x.id === s.id)) db.battle.participants.push({ id: s.id, name: s.name, isOwner: s.isOwner });
+    save(); return send(res, 200, { ok: true, battle: db.battle });
+  }
+  if (p === '/api/battle/leave' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    if (db.battle) { db.battle.participants = db.battle.participants.filter(x => x.id !== s.id); if (!db.battle.participants.length) db.battle = null; }
+    db.battleInvites.forEach(x => { if (x.from === s.id && x.status === 'pending') { x.status = 'declined'; x.updatedAt = Date.now(); } });
+    save(); return send(res, 200, { ok: true });
+  }
+
+  // ----- Daily phrase (owner picks it, everyone sees it) -----
+  if (p === '/api/phrase' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can set the phrase.' });
+    db.dailyPhrase = { text: String(b.text || '').slice(0, 140), updatedAt: Date.now() };
+    save(); return send(res, 200, { ok: true, dailyPhrase: db.dailyPhrase });
   }
 
   if (p === '/api/call' && req.method === 'POST') {
