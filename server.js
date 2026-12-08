@@ -33,21 +33,44 @@ function ageOf(dob) {
   return a;
 }
 
+// Pre-created DJ folders (Tita named them). 'general' is the default folder
+// every existing song lands in, and where a deleted folder's songs go back to.
+const DEFAULT_FOLDERS = [
+  { id: 'general', name: 'General', builtin: true, createdAt: 0 },
+  { id: 'bachata', name: 'Bachata', builtin: true, createdAt: 0 },
+  { id: 'hiphop', name: 'Hip Hop', builtin: true, createdAt: 0 },
+  { id: 'rnb', name: 'R&B', builtin: true, createdAt: 0 },
+  { id: 'salsa', name: 'Salsa', builtin: true, createdAt: 0 },
+];
+
 let db = {
   owner: null,            // {sessionId, name, createdAt}
   inviteCode: null,
   sessions: [],           // {id, name, dob, age, isOwner, status: pending|approved|declined, createdAt, lastSeen, online}
   chats: [{ id: 'main', name: 'Main Chat', createdAt: Date.now() }],
   messages: [],           // {id, chatId, sender, senderId, kind: text|image|video, text, mediaUrl, mediaName, createdAt}
-  playlist: [],           // {id, title, url, addedBy, createdAt}
+  playlist: [],           // {id, title, url, addedBy, createdAt, folderId} — folderId 'general' if none
+  // DJ folders — ONLY for finding songs fast. Playback is unchanged: it
+  // always runs through the WHOLE list and repeats from the top, never stops.
+  folders: JSON.parse(JSON.stringify(DEFAULT_FOLDERS)),
   dj: { currentSongId: null, playing: false, startedAt: null },
-  inbox: [],              // {id, sender, chatId, chatName, kind, mediaUrl, mediaName, createdAt} — owner only
+  inbox: [],              // {id, sender, senderId, chatId, chatName, kind, mediaUrl, mediaName, createdAt, folderId} — owner only
+  // Guardados folders: one automatic folder per sender (named after the
+  // person as shown in chat; the owner's is "Lady Spice"), plus custom
+  // folders the owner creates. {id, name, kind: sender|custom}
+  inboxFolders: [],
+  privates: [],           // {id, sender, senderId, text, mediaUrl, mediaName, kind, createdAt} — guest → owner ONLY, never in the public chat, never sent to any guest
   signals: [],            // {id, to, from, type, data, createdAt} — WebRTC signalling
   calls: [],              // {id, chatId, kind: call|battle, by, status, createdAt}
-  reactions: [],          // {id, emoji, by, createdAt} — owner-sent floating reactions (applause, hearts, smiles)
+  reactions: [],          // {id, emoji, by, createdAt} — floating reactions (anyone in the chat can send; in a live battle only the owner)
   battleInvites: [],      // {id, from, fromName, to, toName, status: pending|accepted|declined, createdAt, updatedAt}
-  battle: null,           // {id, participants: [{id, name, isOwner}], createdAt} — the one live video battle (max 4)
+  battle: null,           // {id, participants: [{id, name, isOwner}], createdAt} — the one live video battle (max 8)
+  // Private 1:1 call (guest → owner only, NOT a battle): one at a time.
+  // {id, guestId, guestName, ownerId, withCamera, status: ringing|active, createdAt}
+  privateCall: null,
+  chatBg: { url: null, updatedAt: 0 }, // owner-set chat background photo (null = default Lady Spice photo)
   dailyPhrase: { text: '', updatedAt: 0 }, // the owner's phrase of the day
+  effect: 'chili', // seasonal chat effect everyone sees: chili|leaves|snow|fireworks|none (owner picks, default chili)
 };
 function load() {
   try { if (fs.existsSync(DATA_FILE)) db = { ...db, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) }; } catch (e) { console.error('load data.json failed', e.message); }
@@ -58,6 +81,52 @@ function save() {
   saveTimer = setTimeout(() => { try { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); } catch (e) { console.error('save failed', e.message); } }, 200);
 }
 load();
+// Seasonal effect names: the first version used leaves/snow/fireworks —
+// those map to the season names now (otono/invierno/julio).
+const EFFECT_ALIASES = { leaves: 'otono', snow: 'invierno', fireworks: 'julio' };
+function normalizeEffect(e) { if (!e) return 'chili'; if (EFFECT_ALIASES[e]) return EFFECT_ALIASES[e]; return e; }
+db.effect = normalizeEffect(db.effect);
+// DJ folders migration: folders added later — old data.json files have none,
+// and old songs have no folderId. Existing songs are never lost: they move
+// into "General" automatically.
+(function migrateFolders() {
+  let changed = false;
+  if (!Array.isArray(db.folders) || !db.folders.length) { db.folders = JSON.parse(JSON.stringify(DEFAULT_FOLDERS)); changed = true; }
+  if (!db.folders.find(f => f.id === 'general')) { db.folders.unshift({ id: 'general', name: 'General', builtin: true, createdAt: 0 }); changed = true; }
+  db.playlist.forEach(s => { if (!s.folderId || !db.folders.find(f => f.id === s.folderId)) { s.folderId = 'general'; changed = true; } });
+  if (changed) save();
+})();
+// Guardados migration: old inbox items have no folderId — put each in its
+// sender's folder (created automatically), nothing is lost.
+(function migrateInboxFolders() {
+  let changed = false;
+  if (!Array.isArray(db.inboxFolders)) { db.inboxFolders = []; changed = true; }
+  db.inbox.forEach(item => {
+    if (!item.folderId || !db.inboxFolders.find(f => f.id === item.folderId)) { item.folderId = senderFolderOfItem(item).id; changed = true; }
+  });
+  if (changed) save();
+})();
+function validFolderId(id) { return (db.folders.find(f => f.id === id) || {}).id || 'general'; }
+// ----- Guardados folders: one automatic folder per sender (named after the
+// person as shown in chat; the owner's is "Lady Spice"), plus custom folders
+// the owner creates. Deleting a custom folder sends its items back to their
+// sender folder — media is never deleted.
+function senderFolderIdFor(senderId, senderName, isOwner) {
+  if (isOwner) return 'sender_owner';
+  if (senderId) return 'sender_' + senderId;
+  return 'sender_name_' + String(senderName || 'unknown').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 40);
+}
+function ensureInboxFolder(id, name, kind) {
+  let f = db.inboxFolders.find(x => x.id === id);
+  if (!f) { f = { id, name, kind, createdAt: Date.now() }; db.inboxFolders.push(f); }
+  else if (kind === 'sender' && f.name !== name) { f.name = name; }
+  return f;
+}
+function senderFolderOfItem(item) {
+  const isOwner = !!(db.owner && item.senderId && item.senderId === db.owner.sessionId);
+  const id = senderFolderIdFor(item.senderId, item.sender, isOwner);
+  return ensureInboxFolder(id, isOwner ? 'Lady Spice' : item.sender, 'sender');
+}
 
 // Battle invites expire after 90 seconds without an answer; a battle left
 // with only its inviter and no live invite is gone, so the next invite
@@ -73,6 +142,21 @@ function pruneBattles() {
     if (!hasLiveInvite) { db.battle = null; changed = true; }
   }
   if (changed) save();
+}
+
+// Ephemeral chat — THE RULE: only the most recent 25 messages per chat stay
+// visible. Anything older is deleted for good (text is kept nowhere — no
+// hidden archive). Photos/videos are the exception: their copy in the
+// owner-only inbox (db.inbox) stays, and private messages (db.privates)
+// are a separate store and are never pruned here.
+const MAX_CHAT_MESSAGES = 25;
+function pruneMessages() {
+  const byChat = {};
+  db.messages.forEach(m => { (byChat[m.chatId] = byChat[m.chatId] || []).push(m); });
+  const kept = [];
+  for (const list of Object.values(byChat)) kept.push(...list.slice(-MAX_CHAT_MESSAGES));
+  kept.sort((a, b) => a.createdAt - b.createdAt);
+  if (kept.length !== db.messages.length) { db.messages = kept; save(); }
 }
 
 function send(res, code, obj) {
@@ -174,6 +258,7 @@ const server = http.createServer(async (req, res) => {
     s.lastSeen = Date.now();
     const ownerView = s.isOwner;
     pruneBattles();
+    pruneMessages(); // old messages vanish on their own — only the last 25 per chat stay
     return send(res, 200, {
       ok: true, me: publicSession(s), inviteCode: ownerView ? db.inviteCode : undefined,
       chats: db.chats, messages: db.messages.slice(-300),
@@ -181,12 +266,20 @@ const server = http.createServer(async (req, res) => {
       knocking: ownerView ? db.sessions.filter(x => x.status === 'pending').map(publicSession) : [],
       declined: ownerView ? db.sessions.filter(x => x.status === 'declined').map(publicSession) : [],
       playlist: db.playlist, dj: db.dj,
+      folders: ownerView ? db.folders : [], // DJ folders are owner-only (guests only hear the music)
       inbox: ownerView ? db.inbox.slice(-200).reverse() : [],
+      inboxFolders: ownerView ? db.inboxFolders : [], // Guardados folders are owner-only
+      privates: ownerView ? db.privates.slice(-200).reverse() : [], // guest → owner only; guests always get an empty list
       calls: db.calls.slice(-10),
       reactions: db.reactions.filter(x => x.createdAt > Date.now() - 10000),
       battle: db.battle,
       battleInvites: db.battleInvites.filter(x => (x.to === s.id || x.from === s.id)),
+      // private call: only the owner and the guest in the call see it — other
+      // guests neither see nor hear it, and the main chat is not interrupted
+      privateCall: (ownerView || (db.privateCall && db.privateCall.guestId === s.id)) ? db.privateCall : null,
+      chatBg: (db.chatBg && db.chatBg.url) || null, // the background everyone sees (owner-set, or the default photo)
       dailyPhrase: db.dailyPhrase,
+      effect: normalizeEffect(db.effect), // seasonal chat effect — everyone sees it, only the owner can change it
     });
   }
 
@@ -214,9 +307,87 @@ const server = http.createServer(async (req, res) => {
     if (!b.text && !mediaUrl) return send(res, 400, { ok: false, error: 'Please type a message or attach a photo/video.' });
     const msg = { id: uid('m_'), chatId: chat.id, sender: s.name, senderId: s.id, kind, text: String(b.text || '').slice(0, 2000), mediaUrl, mediaName, createdAt: Date.now() };
     db.messages.push(msg);
-    if (mediaUrl) db.inbox.push({ id: uid('i_'), sender: s.name, chatId: chat.id, chatName: chat.name, kind, mediaUrl, mediaName, createdAt: msg.createdAt });
+    if (mediaUrl) {
+      const fid = senderFolderIdFor(s.id, s.name, s.isOwner);
+      ensureInboxFolder(fid, s.isOwner ? 'Lady Spice' : s.name, 'sender');
+      db.inbox.push({ id: uid('i_'), sender: s.name, senderId: s.id, chatId: chat.id, chatName: chat.name, kind, mediaUrl, mediaName, createdAt: msg.createdAt, folderId: fid });
+    }
+    pruneMessages(); // the chat only keeps the most recent 25 messages — the inbox copy stays
     save();
     return send(res, 200, { ok: true, message: msg });
+  }
+
+  // ----- Clear chat: wipes all visible messages in one chat, for everyone,
+  // immediately, no name prompt and no extra steps. Media already saved in
+  // the owner-only inbox (and private messages) is NOT deleted.
+  if (p === '/api/chat/clear' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can clear the chat.' });
+    const chat = db.chats.find(c => c.id === b.chatId) || db.chats[0];
+    db.messages = db.messages.filter(m => m.chatId !== chat.id);
+    save();
+    return send(res, 200, { ok: true });
+  }
+
+  // ----- Edit / delete a message: anyone can edit/delete ONLY their own;
+  // the owner can also delete ANY message. Edited messages show "editado".
+  // Deleting the chat copy does NOT delete the inbox copy of a photo/video.
+  if (p === '/api/message/edit' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    const m = db.messages.find(x => x.id === b.id);
+    if (!m) return send(res, 404, { ok: false, error: 'That message is gone.' });
+    if (m.senderId !== s.id) return send(res, 403, { ok: false, error: 'You can only edit your own messages.' });
+    const text = String(b.text || '').slice(0, 2000);
+    if (!text) return send(res, 400, { ok: false, error: 'Please write something.' });
+    m.text = text; m.edited = true; m.editedAt = Date.now(); save();
+    return send(res, 200, { ok: true, message: m });
+  }
+  if (p === '/api/message/delete' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    const m = db.messages.find(x => x.id === b.id);
+    if (!m) return send(res, 404, { ok: false, error: 'That message is gone.' });
+    if (m.senderId !== s.id && !s.isOwner) return send(res, 403, { ok: false, error: 'You can only delete your own messages.' });
+    db.messages = db.messages.filter(x => x.id !== b.id);
+    save();
+    return send(res, 200, { ok: true });
+  }
+
+  // ----- Chat background: only the owner can change it (photo, 15 MB cap,
+  // same upload handling). Everyone sees the new background; until she
+  // changes it, the default Lady Spice photo stays.
+  if (p === '/api/background' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can change the background.' });
+    if (!b.imageData || !String(b.imageData).startsWith('data:image/')) return send(res, 400, { ok: false, error: 'Please choose a photo.' });
+    const saved = saveMedia(b.imageData, 'bg');
+    if (!saved) return send(res, 400, { ok: false, error: 'That file is not a photo.' });
+    if (saved.error) return send(res, 400, { ok: false, error: saved.error });
+    db.chatBg = { url: saved.url, updatedAt: Date.now() };
+    save();
+    return send(res, 200, { ok: true, chatBg: db.chatBg.url });
+  }
+
+  // ----- Private messages: guest → owner only. Never in the public chat,
+  // never sent to any guest. The owner reads them in the 💌 Privados tab.
+  // Video attachments reuse the same upload handling (15 MB cap).
+  if (p === '/api/private' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    let mediaUrl = null, mediaName = null;
+    if (b.mediaData) {
+      if (!String(b.mediaData).startsWith('data:video/')) return send(res, 400, { ok: false, error: 'Only a video can be attached to a private message.' });
+      const saved = saveMedia(b.mediaData, 'priv');
+      if (!saved) return send(res, 400, { ok: false, error: 'That file is not a video. Please choose a video file.' });
+      if (saved.error) return send(res, 400, { ok: false, error: saved.error });
+      mediaUrl = saved.url; mediaName = b.mediaName || 'video';
+    }
+    const text = String(b.text || '').slice(0, 2000);
+    if (!text && !mediaUrl) return send(res, 400, { ok: false, error: 'Please write a message or attach a video.' });
+    const pm = { id: uid('pv_'), sender: s.name, senderId: s.id, text, mediaUrl, mediaName, kind: mediaUrl ? 'video' : 'text', createdAt: Date.now() };
+    db.privates.push(pm); save();
+    return send(res, 200, { ok: true });
   }
 
   if (p === '/api/playlist/add' && req.method === 'POST') {
@@ -226,7 +397,7 @@ const server = http.createServer(async (req, res) => {
     const saved = saveMedia(b.audioData, 'song');
     if (!saved || saved.error) return send(res, 400, { ok: false, error: (saved && saved.error) || 'That file is not a song. Please choose an audio file.' });
     if (!saved.mime.startsWith('audio/')) return send(res, 400, { ok: false, error: 'That file is not a song. Please choose an audio file.' });
-    const song = { id: uid('song_'), title: String(b.title || 'Song').slice(0, 80), url: saved.url, addedBy: sessionOf(b.token).name, createdAt: Date.now() };
+    const song = { id: uid('song_'), title: String(b.title || 'Song').slice(0, 80), url: saved.url, addedBy: sessionOf(b.token).name, createdAt: Date.now(), folderId: validFolderId(b.folderId) };
     db.playlist.push(song); save();
     return send(res, 200, { ok: true, song });
   }
@@ -235,9 +406,82 @@ const server = http.createServer(async (req, res) => {
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can add songs.' });
     const id = String(b.youtubeId || '').trim();
     if (!/^[A-Za-z0-9_-]{11}$/.test(id)) return send(res, 400, { ok: false, error: 'That YouTube link does not look right. Please paste a full YouTube link.' });
-    const song = { id: uid('song_'), title: String(b.title || 'YouTube song').slice(0, 80), url: 'https://www.youtube.com/watch?v=' + id, youtubeId: id, kind: 'youtube', addedBy: sessionOf(b.token).name, createdAt: Date.now() };
+    const song = { id: uid('song_'), title: String(b.title || 'YouTube song').slice(0, 80), url: 'https://www.youtube.com/watch?v=' + id, youtubeId: id, kind: 'youtube', addedBy: sessionOf(b.token).name, createdAt: Date.now(), folderId: validFolderId(b.folderId) };
     db.playlist.push(song); save();
     return send(res, 200, { ok: true, song });
+  }
+  // ----- DJ folders: organize only — playback is untouched (whole list, repeats).
+  if (p === '/api/folder/create' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can create folders.' });
+    const name = String(b.name || '').trim().slice(0, 30);
+    if (!name) return send(res, 400, { ok: false, error: 'Please write a name for the folder.' });
+    const folder = { id: uid('folder_'), name, builtin: false, createdAt: Date.now() };
+    db.folders.push(folder); save();
+    return send(res, 200, { ok: true, folder });
+  }
+  if (p === '/api/folder/rename' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can rename folders.' });
+    const f = db.folders.find(x => x.id === b.folderId);
+    if (!f) return send(res, 404, { ok: false, error: 'That folder does not exist.' });
+    if (f.builtin) return send(res, 400, { ok: false, error: 'The ready-made folders cannot be renamed — create your own folder to name it.' });
+    const name = String(b.name || '').trim().slice(0, 30);
+    if (!name) return send(res, 400, { ok: false, error: 'Please write a name for the folder.' });
+    f.name = name; save();
+    return send(res, 200, { ok: true, folder: f });
+  }
+  if (p === '/api/folder/delete' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can delete folders.' });
+    const f = db.folders.find(x => x.id === b.folderId);
+    if (!f) return send(res, 404, { ok: false, error: 'That folder does not exist.' });
+    if (f.builtin) return send(res, 400, { ok: false, error: 'The ready-made folders cannot be deleted.' });
+    db.playlist.forEach(s => { if (s.folderId === f.id) s.folderId = 'general'; }); // songs are never lost — back to General
+    db.folders = db.folders.filter(x => x.id !== f.id);
+    save();
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/song/move' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can move songs.' });
+    const s = db.playlist.find(x => x.id === b.songId);
+    if (!s) return send(res, 404, { ok: false, error: 'That song does not exist.' });
+    s.folderId = validFolderId(b.folderId);
+    save();
+    return send(res, 200, { ok: true, song: s });
+  }
+  // ----- Guardados folders: custom folders + moving saved media between them.
+  if (p === '/api/inbox/folder/create' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can create folders.' });
+    const name = String(b.name || '').trim().slice(0, 30);
+    if (!name) return send(res, 400, { ok: false, error: 'Please write a name for the folder.' });
+    const folder = { id: uid('gfolder_'), name, kind: 'custom', createdAt: Date.now() };
+    db.inboxFolders.push(folder); save();
+    return send(res, 200, { ok: true, folder });
+  }
+  if (p === '/api/inbox/folder/delete' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can delete folders.' });
+    const f = db.inboxFolders.find(x => x.id === b.folderId);
+    if (!f) return send(res, 404, { ok: false, error: 'That folder does not exist.' });
+    if (f.kind !== 'custom') return send(res, 400, { ok: false, error: 'Automatic folders (one per person) cannot be deleted.' });
+    db.inbox.forEach(item => { if (item.folderId === f.id) item.folderId = senderFolderOfItem(item).id; }); // back to the sender's folder — media is never deleted
+    db.inboxFolders = db.inboxFolders.filter(x => x.id !== f.id);
+    save();
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/inbox/move' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can move saved media.' });
+    const item = db.inbox.find(x => x.id === b.itemId);
+    if (!item) return send(res, 404, { ok: false, error: 'That photo or video does not exist.' });
+    const f = db.inboxFolders.find(x => x.id === b.folderId);
+    if (!f) return send(res, 400, { ok: false, error: 'That folder does not exist.' });
+    item.folderId = f.id;
+    save();
+    return send(res, 200, { ok: true, item });
   }
   if (p === '/api/playlist/remove' && req.method === 'POST') {
     const b = await readBody(req);
@@ -271,20 +515,27 @@ const server = http.createServer(async (req, res) => {
 
   if (p === '/api/react' && req.method === 'POST') {
     const b = await readBody(req);
-    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can send reactions.' });
+    const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    pruneBattles();
+    // In the regular chat anyone inside can send a face. During a live video
+    // battle (2+ people in it) only the owner can send reactions.
+    const battleLive = !!(db.battle && db.battle.participants && db.battle.participants.length >= 2);
+    if (battleLive && !s.isOwner) return send(res, 403, { ok: false, error: 'Only the owner can send reactions during a battle.' });
     const emoji = String(b.emoji || '');
     if (!['👏', '❤️', '😊', '🔥', '💋', '😈', '🤡', '🎈', '🎂', '👎', '😴', '🙌', '🏆', '💔', '🫰'].includes(emoji)) return send(res, 400, { ok: false, error: 'Unknown reaction.' });
     const lang = (b.lang === 'es' || b.lang === 'en') ? b.lang : null;
-    // target: the session id of the battler the owner tapped — null means the whole chat
-    const target = (typeof b.target === 'string' && db.sessions.some(x => x.id === b.target && x.status === 'approved')) ? b.target : null;
-    const r = { id: uid('r_'), emoji, lang, target, by: sessionOf(b.token).name, createdAt: Date.now() };
+    // target: the session id of the battler the owner tapped — null means the whole chat.
+    // Only the owner can target one person's camera (battle only).
+    const target = (s.isOwner && typeof b.target === 'string' && db.sessions.some(x => x.id === b.target && x.status === 'approved')) ? b.target : null;
+    const r = { id: uid('r_'), emoji, lang, target, by: s.name, createdAt: Date.now() };
     db.reactions.push(r);
     if (db.reactions.length > 50) db.reactions = db.reactions.slice(-50);
     save();
     return send(res, 200, { ok: true, reaction: r });
   }
 
-  // ----- Video battles: invite from the chat, up to 4 people -----
+  // ----- Video battles: invite from the chat, up to 8 people -----
   if (p === '/api/battle/invite' && req.method === 'POST') {
     const b = await readBody(req); const s = sessionOf(b.token);
     if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
@@ -293,8 +544,8 @@ const server = http.createServer(async (req, res) => {
     pruneBattles();
     const inBattle = db.battle && db.battle.participants.some(x => x.id === s.id);
     const n = db.battle ? db.battle.participants.length : 0;
-    if (inBattle && n >= 4) return send(res, 400, { ok: false, error: 'The battle is full (4 people max).' });
-    if (!inBattle && n >= 3) return send(res, 400, { ok: false, error: 'The battle is full (4 people max).' });
+    if (inBattle && n >= 8) return send(res, 400, { ok: false, error: 'The battle is full (8 people max).' });
+    if (!inBattle && n >= 7) return send(res, 400, { ok: false, error: 'The battle is full (8 people max).' });
     if (!db.battle) db.battle = { id: uid('battle_'), participants: [{ id: s.id, name: s.name, isOwner: s.isOwner }], createdAt: Date.now() };
     else if (!inBattle) db.battle.participants.push({ id: s.id, name: s.name, isOwner: s.isOwner });
     const inv = { id: uid('binv_'), from: s.id, fromName: s.name, to: to.id, toName: to.name, status: 'pending', createdAt: Date.now(), updatedAt: Date.now() };
@@ -309,7 +560,7 @@ const server = http.createServer(async (req, res) => {
     if (!inv) return send(res, 404, { ok: false, error: 'That invite is gone.' });
     inv.status = b.accept ? 'accepted' : 'declined'; inv.updatedAt = Date.now();
     if (b.accept && db.battle) {
-      if (db.battle.participants.length >= 4) { inv.status = 'declined'; save(); return send(res, 400, { ok: false, error: 'The battle is full (4 people max).' }); }
+      if (db.battle.participants.length >= 8) { inv.status = 'declined'; save(); return send(res, 400, { ok: false, error: 'The battle is full (8 people max).' }); }
       if (!db.battle.participants.some(x => x.id === s.id)) db.battle.participants.push({ id: s.id, name: s.name, isOwner: s.isOwner });
     }
     save(); return send(res, 200, { ok: true, invite: inv, battle: db.battle });
@@ -318,7 +569,7 @@ const server = http.createServer(async (req, res) => {
     const b = await readBody(req); const s = sessionOf(b.token);
     if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
     if (!db.battle) return send(res, 400, { ok: false, error: 'No battle live right now.' });
-    if (db.battle.participants.length >= 4) return send(res, 400, { ok: false, error: 'The battle is full (4 people max).' });
+    if (db.battle.participants.length >= 8) return send(res, 400, { ok: false, error: 'The battle is full (8 people max).' });
     if (!db.battle.participants.some(x => x.id === s.id)) db.battle.participants.push({ id: s.id, name: s.name, isOwner: s.isOwner });
     save(); return send(res, 200, { ok: true, battle: db.battle });
   }
@@ -338,6 +589,22 @@ const server = http.createServer(async (req, res) => {
     save(); return send(res, 200, { ok: true, dailyPhrase: db.dailyPhrase });
   }
 
+  // ----- Seasonal chat effect (owner picks it, everyone sees it) -----
+  if (p === '/api/effect' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can change the effect.' });
+    const ok = ['chili', 'primavera', 'verano', 'otono', 'invierno', 'halloween', 'navidad', 'julio', 'none', 'leaves', 'snow', 'fireworks'];
+    let eff = String(b.effect || '');
+    if (eff.indexOf('custom:') === 0) {
+      const t = eff.slice(7).trim();
+      if (!t || t.length > 12) return send(res, 400, { ok: false, error: 'Write one emoji or a short word (up to 12 characters).' });
+      eff = 'custom:' + t;
+    } else if (!ok.includes(eff)) return send(res, 400, { ok: false, error: 'Unknown effect.' });
+    else eff = normalizeEffect(eff);
+    db.effect = eff;
+    save(); return send(res, 200, { ok: true, effect: db.effect });
+  }
+
   if (p === '/api/call' && req.method === 'POST') {
     const b = await readBody(req); const s = sessionOf(b.token);
     if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
@@ -350,6 +617,34 @@ const server = http.createServer(async (req, res) => {
     if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
     db.signals.push({ id: uid('sig_'), to: b.to || 'all', from: s.id, fromName: s.name, type: b.type, data: b.data || {}, createdAt: Date.now() });
     save(); return send(res, 200, { ok: true });
+  }
+  // ----- Private 1:1 call: a guest calls Lady Spice (NOT a battle). One call
+  // at a time. The owner answers voice-only by default — her camera stays off
+  // until she turns it on. Signalling reuses /api/signal (data.privCall).
+  if (p === '/api/call/request' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    if (s.isOwner) return send(res, 403, { ok: false, error: 'The owner does not call herself.' });
+    if (db.privateCall) return send(res, 200, { ok: false, busy: true });
+    const call = { id: uid('pcall_'), guestId: s.id, guestName: s.name, ownerId: db.owner ? db.owner.sessionId : null, withCamera: !!b.withCamera, status: 'ringing', createdAt: Date.now() };
+    db.privateCall = call; save();
+    return send(res, 200, { ok: true, call });
+  }
+  if (p === '/api/call/respond' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can answer a call.' });
+    if (!db.privateCall || (b.callId && db.privateCall.id !== b.callId)) return send(res, 404, { ok: false, error: 'No incoming call.' });
+    if (!b.accept) { db.privateCall = null; save(); return send(res, 200, { ok: true, declined: true }); }
+    db.privateCall.status = 'active'; save();
+    return send(res, 200, { ok: true, call: db.privateCall });
+  }
+  if (p === '/api/call/end' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    if (!db.privateCall || (b.callId && db.privateCall.id !== b.callId)) return send(res, 404, { ok: false, error: 'No call to end.' });
+    if (!s.isOwner && db.privateCall.guestId !== s.id) return send(res, 403, { ok: false, error: 'That is not your call.' });
+    db.privateCall = null; save();
+    return send(res, 200, { ok: true });
   }
   if (p === '/api/signal' && req.method === 'GET') {
     const s = sessionOf(url.searchParams.get('token') || '');
