@@ -71,6 +71,10 @@ let db = {
   chatBg: { url: null, updatedAt: 0 }, // owner-set chat background photo (null = default Lady Spice photo)
   dailyPhrase: { text: '', updatedAt: 0 }, // the owner's phrase of the day
   effect: 'chili', // seasonal chat effect everyone sees: chili|leaves|snow|fireworks|none (owner picks, default chili)
+  tabOrder: null, // owner-set tab order from Ajustes (null = Chat, Call/Battle, People, DJ Music, Invite, Privados, Guardados, Temporada, Limpiar chat)
+  guestSeePeople: true, // guests see the People tab (owner picks in Ajustes)
+  guestSeeNowPlaying: true, // guests see the Now playing bar with the song name, read-only (owner picks in Ajustes)
+  lights: { on: true, color: 'multi', speed: 'medio' }, // disco lights: on/off, one color or all colors, blink speed — owner picks in Ajustes, everyone sees
 };
 function load() {
   try { if (fs.existsSync(DATA_FILE)) db = { ...db, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) }; } catch (e) { console.error('load data.json failed', e.message); }
@@ -280,6 +284,10 @@ const server = http.createServer(async (req, res) => {
       chatBg: (db.chatBg && db.chatBg.url) || null, // the background everyone sees (owner-set, or the default photo)
       dailyPhrase: db.dailyPhrase,
       effect: normalizeEffect(db.effect), // seasonal chat effect — everyone sees it, only the owner can change it
+      tabOrder: db.tabOrder || null, // owner-set tab order from Ajustes
+      guestSeePeople: db.guestSeePeople !== false, // guests see the People tab (owner picks in Ajustes)
+      guestSeeNowPlaying: db.guestSeeNowPlaying !== false, // guests see the Now playing bar, read-only (owner picks in Ajustes)
+      lights: db.lights || { on: true, color: 'multi', speed: 'medio' }, // disco lights settings — everyone sees the result
     });
   }
 
@@ -603,6 +611,28 @@ const server = http.createServer(async (req, res) => {
     else eff = normalizeEffect(eff);
     db.effect = eff;
     save(); return send(res, 200, { ok: true, effect: db.effect });
+  }
+
+  // ----- Owner settings (Ajustes): tab order + what guests see -----
+  if (p === '/api/settings' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can change settings.' });
+    const KNOWN = ['chat', 'call', 'people', 'music', 'invite', 'privados', 'inbox', 'season', 'limpiar'];
+    if (Array.isArray(b.tabOrder)) {
+      const clean = b.tabOrder.filter(x => KNOWN.includes(x));
+      if (clean.length === KNOWN.length && new Set(clean).size === KNOWN.length) db.tabOrder = clean;
+    } else if (b.tabOrder === null) db.tabOrder = null;
+    if (typeof b.guestSeePeople === 'boolean') db.guestSeePeople = b.guestSeePeople;
+    if (typeof b.guestSeeNowPlaying === 'boolean') db.guestSeeNowPlaying = b.guestSeeNowPlaying;
+    // disco lights (owner-only in Ajustes): on/off, one color or all colors, blink speed
+    if (b.lights && typeof b.lights === 'object') {
+      const L = db.lights || { on: true, color: 'multi', speed: 'medio' };
+      if (typeof b.lights.on === 'boolean') L.on = b.lights.on;
+      if (['multi', 'dorado', 'rosa', 'morado', 'azul', 'verde', 'rojo'].includes(b.lights.color)) L.color = b.lights.color;
+      if (['lento', 'medio', 'rapido'].includes(b.lights.speed)) L.speed = b.lights.speed;
+      db.lights = L;
+    }
+    save(); return send(res, 200, { ok: true, tabOrder: db.tabOrder, guestSeePeople: db.guestSeePeople, guestSeeNowPlaying: db.guestSeeNowPlaying, lights: db.lights });
   }
 
   if (p === '/api/call' && req.method === 'POST') {
