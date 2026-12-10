@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Lady Spice — 18+ · Invite Only</title>
 <meta name="description" content="Lady Spice — invite-only chat for adults 18+. Chat, call, send pictures and video, battle live, and listen to the owner's DJ playlist. Wi-Fi is enough — no phone plan needed.">
 <link rel="icon" href="assets/lady-spice-logo.jpg">
@@ -95,11 +95,12 @@ section{padding:12px;position:relative;z-index:1}
 .msgAvatar{flex:0 0 auto;width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid var(--gold);background:#4a0e18}
 .msgAvatar.initial{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#e8b64c,#b8860b);color:#fff;font-weight:700;font-size:17px}
 @keyframes bubbleRise{0%{opacity:0;transform:translateY(26px) scale(.96)}8%{opacity:1;transform:translateY(0) scale(1)}78%{opacity:1;transform:translateY(-46px)}100%{opacity:0;transform:translateY(-110px) scale(.98)}}
-.composer{position:sticky;bottom:0;background:#fff;border-top:1px solid #ead9b8;padding:10px;display:flex;gap:6px;margin-top:auto}
+/* the writing row is pinned to the very bottom edge of the screen (Tita, 2026-12-10: "más para abajo") — fixed to the viewport so no empty strip is left below it, whatever the phone reports as 100vh; the keyboard shrinks the layout viewport (interactive-widget=resizes-content) so the row rides up above the keyboard while typing */
+.composer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;z-index:6;background:#fff;border-top:1px solid #ead9b8;padding:10px;display:flex;gap:6px}
 .composer input{flex:1;min-width:0;padding:13px 12px;font-size:16px;border:1px solid #d9c49a;border-radius:10px}
 @media (max-width:480px){.composer{gap:4px;padding:8px}.composer input{padding:12px 10px;font-size:16px}.composer .btn.small{padding:7px 8px}header .btn.small{padding:7px 9px;font-size:13px}}
-/* the chat section fills the page height so the writing row sits at the very bottom and the chat above it looks bigger (Tita, 2026-12-08) */
-#tab-chat{flex:1;display:flex;flex-direction:column}
+/* the chat section fills the page height so the chat above the writing row looks bigger (Tita, 2026-12-08); bottom padding keeps the last message from hiding behind the fixed writing row */
+#tab-chat{flex:1;display:flex;flex-direction:column;padding-bottom:72px}
 /* landscape: when the phone turns sideways, the page gets big instead of staying a narrow column.
    (Tita, 2026-12-08: she turned the phone and the page stayed small.) The wrap widens to fill
    the screen, bubbles stay readable, and battles fit more cameras side by side. */
@@ -111,7 +112,7 @@ section{padding:12px;position:relative;z-index:1}
   video.self,video.peer{aspect-ratio:16/10}
   .logo{max-height:46vh;object-fit:cover}
   header{padding:8px 12px}
-  .composer{padding:8px}
+  .composer{padding:8px;max-width:1020px}
 }
 .song{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #f0e2c0}
 .song.playing b{color:var(--red2)}
@@ -243,9 +244,9 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
     <header>
       <img src="assets/lady-spice-logo.jpg" alt="Lady Spice logo">
       <div style="flex:1"><b>Lady Spice</b><br><span id="meLine">18+ · Adults only</span></div>
-      <button class="btn gold small ownerOnly" id="bgBtn" style="margin:0" onclick="document.getElementById('bgFile').click()" title="Cambiar foto de fondo">🖼️ Fondo</button>
+      <button class="btn gold small ownerOnly" id="bgBtn" style="margin:0" onclick="document.getElementById('bgFile').click()" title="Cambiar foto de fondo">🖼️</button>
       <input id="bgFile" type="file" accept="image/*" class="hidden" onchange="changeBackground(event)">
-      <button class="btn gold small ownerOnly" style="margin:0" onclick="showTab('ajustes')" title="Ajustes — cambia el chat tú misma">⚙️ Ajustes</button>
+      <button class="btn gold small ownerOnly" style="margin:0" onclick="showTab('ajustes')" title="Ajustes — cambia el chat tú misma">⚙️</button>
       <button class="btn gold small" style="margin:0" onclick="leaveApp()">Leave</button>
     </header>
     <div id="ambientLight"></div>
@@ -309,11 +310,11 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       <div class="composer">
         <button class="btn small gold" style="margin:0" onclick="toggleBattlePicker()" title="Invite to a video battle">⚔️</button>
         <button class="btn small gold" style="margin:0" onclick="speakWelcome()" title="Escuchar bienvenida">🔊</button>
-        <button class="btn small gold" id="reactToggleBtn" style="margin:0" onclick="toggleReactPanel()" title="Caritas — reacciones">😊</button>
         <button class="btn small gold ownerOnly" id="hostMicBtn" style="margin:0" onclick="toggleHostMic()" title="Habla con tu voz — nadie te ve">🎙️</button>
         <button class="btn small" style="margin:0" onclick="document.getElementById('msgFile').click()">📷</button>
         <input id="msgText" type="text" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendMessage()">
         <input id="msgFile" type="file" accept="image/*,video/*" class="hidden" onchange="sendMedia(event)">
+        <button class="btn small gold" id="reactToggleBtn" style="margin:0" onclick="toggleReactPanel()" title="Caritas — reacciones">😊</button>
         <button class="btn small gold ownerOnly" id="chiliBtn" style="margin:0" onclick="sendChili()" title="Te elijo — chilis dorados para todos">🌶️</button>
         <button class="btn small gold ownerOnly" id="fwBtn" style="margin:0" onclick="sendFireworks()" title="Fuegos artificiales — celebración">🎆</button>
       </div>
@@ -681,7 +682,7 @@ function applyVisibility(){
 }
 function openMain(){
   $('gate').classList.add('hidden'); $('main').classList.remove('hidden');
-  $('meLine').textContent = ((ME && ME.isOwner) ? 'Lady Spice · ' : (ME? ME.name+' · ' : '')) + '18+ · Adults only' + (ME && ME.isOwner ? ' · Owner' : '');
+  $('meLine').textContent = ((ME && ME.isOwner) ? '' : (ME? ME.name+' · ' : '')) + '18+ · Adults only' + (ME && ME.isOwner ? ' · Owner' : ''); // owner line drops the repeated 'Lady Spice · ' so the full name fits in the one-row header (Tita, 2026-12-10)
   MUSIC_HOLD_UNTIL = Date.now() + 45000; // safety cap only — the hold lifts the moment the welcome actually ends, so the music starts by itself right after it
   speakWelcome(); // plays on every entry, however many times she comes in
   showChilis();
