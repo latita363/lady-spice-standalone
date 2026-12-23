@@ -2663,7 +2663,10 @@ async function checkPushState() {
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { PUSH_STATE = 'unsupported'; renderPushSettings(); return; }
   if (Notification.permission === 'denied') { PUSH_STATE = 'denied'; renderPushSettings(); return; }
   try {
-    const reg = await navigator.serviceWorker.ready;
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 6000))
+    ]);
     const sub = await reg.pushManager.getSubscription();
     PUSH_STATE = sub ? 'on' : 'off';
   } catch (e) { PUSH_STATE = 'off'; }
@@ -2673,8 +2676,21 @@ async function togglePush() {
   if (MODE !== 'server') { PUSH_STATE = 'nolive'; renderPushSettings(); return; }
   if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { PUSH_STATE = 'unsupported'; renderPushSettings(); return; }
   const st = $('pushStatus');
+  if (st) st.textContent = 'Prendiendo el aviso...';
   try {
-    const reg = await navigator.serviceWorker.ready;
+    // Ask permission FIRST, right in the tap, before any wait — if we wait
+    // for the service worker first, the phone no longer counts it as a tap
+    // and never shows the question, so the button looks dead.
+    let perm = Notification.permission;
+    if (perm === 'default') perm = await Notification.requestPermission();
+    if (perm === 'denied') { PUSH_STATE = 'denied'; renderPushSettings(); return; }
+    if (perm !== 'granted') { if (st) st.textContent = 'No se prendió el aviso — toca el botón de nuevo y acepta cuando te pregunte.'; return; }
+    // Wait for the service worker, but never forever: if it does not wake
+    // up in a few seconds, say so instead of staying silent.
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((_, rej) => setTimeout(() => rej(new Error('el servicio de avisos no se activó — cierra la app del todo, vuelve a abrirla y dale al botón otra vez')), 8000))
+    ]);
     const existing = await reg.pushManager.getSubscription();
     if (existing) {
       // Turn off: remove it from the phone AND from the server.
@@ -2682,10 +2698,6 @@ async function togglePush() {
       try { await api('/api/push/unsubscribe', { token: TOKEN, endpoint: existing.endpoint }); } catch (e) {}
       PUSH_STATE = 'off'; renderPushSettings(); return;
     }
-    // Turn on: ask permission first — only now, on her tap.
-    const perm = await Notification.requestPermission();
-    if (perm === 'denied') { PUSH_STATE = 'denied'; renderPushSettings(); return; }
-    if (perm !== 'granted') { if (st) st.textContent = 'No se prendió el aviso — toca el botón de nuevo y acepta cuando te pregunte.'; return; }
     const keyRes = await api('/api/push/vapid-public-key');
     if (!keyRes.ok || !keyRes.enabled || !keyRes.publicKey) { PUSH_STATE = 'noserver'; renderPushSettings(); return; }
     const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(keyRes.publicKey) });
