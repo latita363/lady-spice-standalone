@@ -300,6 +300,11 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
         <input id="qrFile" type="file" accept="image/*" class="hidden" onchange="scanFile(event)">
         <p class="small" id="gateNote">The owner must approve every entry, every time — even if you were in before.</p>
       </div>
+      <div class="card hidden" id="reenterCard" style="text-align:center">
+        <h2>¡Hola de nuevo, <span id="reenterName">Lady Spice</span>!</h2>
+        <p>Ya estás dentro — solo toca el botón para volver a entrar, sin escribir nada.</p>
+        <button class="btn" onclick="reenterApp()">Entrar</button>
+      </div>
       <div class="card hidden" id="installBox" style="text-align:center">
         <p style="margin:0 0 8px">📲 <b id="installText">¿Quieres tener Lady Spice como app en tu teléfono?</b></p>
         <button class="btn gold hidden" id="installBtn" style="margin:0" onclick="installApp()">Instalar app</button>
@@ -679,6 +684,8 @@ async function enterApp(){
   d.sessions.push(s); localSave(d); TOKEN=s.id; localStorage.setItem('ls-token',TOKEN); showWaiting();
 }
 function showWaiting(){ $('gateCard').classList.add('hidden'); $('waitingCard').classList.remove('hidden'); }
+function showReenter(){ $('gateCard').classList.add('hidden'); const rc=$('reenterCard'); if(rc) rc.classList.remove('hidden'); const n=(ME&&ME.name)||'Lady Spice'; const el=$('reenterName'); if(el) el.textContent=n; }
+async function reenterApp(){ if(ME){ return openMain(); } if(!TOKEN) return; if(MODE==='server'){ const r=await api('/api/session?token='+encodeURIComponent(TOKEN)); if(r.ok && r.session.status==='approved'){ ME=r.session; return openMain(); } } else { const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN); if(s && s.status==='approved'){ ME=s; return openMain(); } } localStorage.removeItem('ls-token'); const rc=$('reenterCard'); if(rc) rc.classList.add('hidden'); $('gateCard').classList.remove('hidden'); }
 async function checkMyStatus(){
   if(MODE==='server'){ const r=await api('/api/session?token='+encodeURIComponent(TOKEN)); if(r.ok && r.session.status==='approved'){ ME=r.session; return openMain(); } alert('Not approved yet — please wait for the owner.'); return; }
   const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN);
@@ -815,7 +822,7 @@ function openMain(){
   startPolling(); showTab('chat'); if(ME && ME.isOwner) drawQR();
   if(MODE==='server'){ LAST_SIG_GUEST_HOST = Date.now(); pollHostOffers(); }
 }
-function leaveApp(){ TOKEN=null; ME=null; localStorage.removeItem('ls-token'); clearInterval(POLL); location.reload(); }
+function leaveApp(){ const wasOwner=!!(ME&&ME.isOwner); TOKEN=null; ME=null; if(wasOwner){ localStorage.setItem('ls-left','1'); } else { localStorage.removeItem('ls-token'); } clearInterval(POLL); location.reload(); }
 function showTab(t){
   // one section at a time — guests see Chat + Call/Battle (+ People if the owner lets them); anything else sends them back to the chat
   if(!(ME && ME.isOwner) && t!=='chat' && t!=='call' && !(t==='people' && GUEST_SEE.people)) t='chat';
@@ -2733,8 +2740,8 @@ async function scanFile(ev){
   const params=new URLSearchParams(location.search);
   if(params.get('code')) $('gCode').value=params.get('code').toUpperCase();
   if(TOKEN){
-    if(MODE==='server'){ const r=await api('/api/session?token='+encodeURIComponent(TOKEN)); if(r.ok && r.session.status==='approved'){ ME=r.session; return openMain(); } if(r.ok && r.session.status==='pending'){ return showWaiting(); } }
-    else { const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN); if(s && s.status==='approved'){ ME=s; return openMain(); } if(s && s.status==='pending'){ return showWaiting(); } }
+    if(MODE==='server'){ const r=await api('/api/session?token='+encodeURIComponent(TOKEN)); if(r.ok && r.session.status==='approved'){ ME=r.session; if(localStorage.getItem('ls-left')){ localStorage.removeItem('ls-left'); return showReenter(); } return openMain(); } if(r.ok && r.session.status==='pending'){ return showWaiting(); } }
+    else { const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN); if(s && s.status==='approved'){ ME=s; if(localStorage.getItem('ls-left')){ localStorage.removeItem('ls-left'); return showReenter(); } return openMain(); } if(s && s.status==='pending'){ return showWaiting(); } }
     TOKEN=null; localStorage.removeItem('ls-token');
   }
   showChilis(); // golden chilis rising on the entry screen too, before entering
