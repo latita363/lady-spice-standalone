@@ -1,4 +1,5 @@
-// Lady Spice — standalone server (Node.js, zero dependencies)
+// Lady Spice — standalone server (Node.js, one dependency: web-push, for the
+// owner's knock alerts; see the Web Push block below)
 // Serves index.html + a small JSON API with Server-Sent-Events-style polling.
 // Run:  node server.js        (PORT env, default 3000)
 // Data persists to data.json in this folder; uploads go to uploads/.
@@ -8,6 +9,25 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const webpush = require('web-push');
+
+// ----- Web Push — owner-only knock alerts -----
+// When someone knocks, the server sends a web push to the owner's phone, so
+// she gets a notification even with the app closed. The PUBLIC key is safe
+// to ship in this code — the browser needs it to subscribe. The PRIVATE key
+// must NEVER be in this repo: set it in Render as the VAPID_PRIVATE_KEY
+// environment variable (see HOSTING.md). Without it, push is simply off and
+// the app works exactly as before — knocking still shows in the app.
+const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY || 'BFMCaHkYpPed7oVBX7hbXPoFsWtfvouuFa_pSNBhVzhBRs_is0t0gH3h0ZZptLCgUULnSXL-Ab0SnJJhgkAkjRQ';
+const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY || '';
+const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:ladyspic33@gmail.com';
+let PUSH_ENABLED = false;
+if (VAPID_PRIVATE_KEY) {
+  try { webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY); PUSH_ENABLED = true; }
+  catch (e) { console.error('VAPID setup failed — push notifications off:', e.message); }
+} else {
+  console.log('VAPID_PRIVATE_KEY not set — push notifications off (knocking still shows in-app).');
+}
 
 const PORT = process.env.PORT || 3000;
 const ROOT = __dirname;
@@ -70,11 +90,12 @@ let db = {
   privateCall: null,
   chatBg: { url: null, updatedAt: 0 }, // owner-set chat background photo (null = default Lady Spice photo)
   dailyPhrase: { text: '', updatedAt: 0 }, // the owner's phrase of the day
-  effect: 'chili', // seasonal chat effect everyone sees: chili|leaves|snow|fireworks|none (owner picks, default chili)
+  effect: 'chili', // seasonal chat effect everyone sees: chili|primavera|verano|otono|invierno|halloween|thanksgiving|navidad|julio|none (owner picks, default chili)
   tabOrder: null, // owner-set tab order from Ajustes (null = Chat, Call/Battle, People, DJ Music, Invite, Privados, Guardados, Temporada, Limpiar chat)
   guestSeePeople: true, // guests see the People tab (owner picks in Ajustes)
   guestSeeNowPlaying: true, // guests see the Now playing bar with the song name, read-only (owner picks in Ajustes)
   lights: { on: true, color: 'multi', speed: 'medio' }, // disco lights: on/off, one color or all colors, blink speed — owner picks in Ajustes, everyone sees
+  pushSubscriptions: [], // owner's Web Push subscriptions (endpoint + keys) — owner only, one per phone/browser; the service worker shows the knock alert
 };
 function load() {
   try { if (fs.existsSync(DATA_FILE)) db = { ...db, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) }; } catch (e) { console.error('load data.json failed', e.message); }
@@ -194,6 +215,25 @@ function saveMedia(dataUrl, prefix) {
   return { url: '/uploads/' + name, mime, bytes: buf.length };
 }
 
+// ----- Owner knock alert (Web Push) -----
+// Fire-and-forget: the caller never awaits this before answering the knock,
+// so a slow or failing push service can never delay or break entry. A
+// subscription that the push service says is gone (410/404) is removed
+// quietly; any other failure is only logged.
+async function notifyOwnerKnock(name) {
+  if (!PUSH_ENABLED || !Array.isArray(db.pushSubscriptions) || !db.pushSubscriptions.length) return;
+  const payload = JSON.stringify({ title: 'Lady Spice 🌶️', body: 'Alguien está tocando: ' + name + ' — abre Lady Spice para aprobar.', url: '/' });
+  const dead = [];
+  await Promise.all(db.pushSubscriptions.map(async (sub) => {
+    try { await webpush.sendNotification(sub, payload); }
+    catch (e) {
+      if (e && (e.statusCode === 410 || e.statusCode === 404)) dead.push(sub.endpoint);
+      else console.error('push send failed:', e && e.message ? e.message : e);
+    }
+  }));
+  if (dead.length) { db.pushSubscriptions = db.pushSubscriptions.filter(s => !dead.includes(s.endpoint)); save(); }
+}
+
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.webm': 'video/webm' };
 
 const server = http.createServer(async (req, res) => {
@@ -202,7 +242,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
 
   // ---- API ----
-  if (p === '/api/health') return send(res, 200, { ok: true, mode: 'server', hasOwner: !!db.owner, inviteCodeSet: !!db.inviteCode, chats: db.chats.length, messages: db.messages.length, sessions: db.sessions.length });
+  if (p === '/api/health') return send(res, 200, { ok: true, mode: 'server', hasOwner: !!db.owner, inviteCodeSet: !!db.inviteCode, chats: db.chats.length, messages: db.messages.length, sessions: db.sessions.length, pushEnabled: PUSH_ENABLED });
 
   if (p === '/api/setup-owner' && req.method === 'POST') {
     const b = await readBody(req);
@@ -232,7 +272,40 @@ const server = http.createServer(async (req, res) => {
     if (String(b.code || '').trim().toUpperCase() !== db.inviteCode) return send(res, 403, { ok: false, error: 'That invite code does not match. Please check the code or scan the QR again.' });
     const s = { id: uid('s_'), name: String(b.name).slice(0, 60), dob: b.dob, age: ageOf(b.dob), lang: pickLang(b), isOwner: false, status: 'pending', createdAt: Date.now(), lastSeen: Date.now() };
     db.sessions.push(s); save();
+    notifyOwnerKnock(s.name).catch(() => {}); // never blocks or breaks the knock — the alert is a bonus, the in-app list is the truth
     return send(res, 200, { ok: true, session: publicSession(s), token: s.id, status: 'pending' });
+  }
+
+  // ----- Web Push (owner only) -----
+  // GET /api/push/vapid-public-key — the public key is public by design; the
+  // browser needs it to subscribe. No auth needed. `enabled` is false until
+  // VAPID_PRIVATE_KEY is set in Render (see HOSTING.md).
+  if (p === '/api/push/vapid-public-key' && req.method === 'GET') {
+    return send(res, 200, { ok: true, publicKey: VAPID_PUBLIC_KEY, enabled: PUSH_ENABLED });
+  }
+  // POST /api/push/subscribe — the owner saves her phone/browser subscription
+  // (from the Ajustes toggle). One entry per endpoint; re-subscribing the
+  // same phone just refreshes it, never duplicates it.
+  if (p === '/api/push/subscribe' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can turn on knock alerts.' });
+    const sub = b.subscription || {};
+    if (!sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return send(res, 400, { ok: false, error: 'That subscription does not look right.' });
+    if (!Array.isArray(db.pushSubscriptions)) db.pushSubscriptions = [];
+    const i = db.pushSubscriptions.findIndex(x => x.endpoint === sub.endpoint);
+    const clean = { endpoint: String(sub.endpoint).slice(0, 500), keys: { p256dh: String(sub.keys.p256dh), auth: String(sub.keys.auth) } };
+    if (i >= 0) db.pushSubscriptions[i] = clean; else db.pushSubscriptions.push(clean);
+    save();
+    return send(res, 200, { ok: true });
+  }
+  // POST /api/push/unsubscribe — the owner turns alerts off: remove her
+  // phone/browser subscription so the server stops sending to it.
+  if (p === '/api/push/unsubscribe' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can turn off knock alerts.' });
+    if (Array.isArray(db.pushSubscriptions)) db.pushSubscriptions = db.pushSubscriptions.filter(x => x.endpoint !== b.endpoint);
+    save();
+    return send(res, 200, { ok: true });
   }
 
   if (p === '/api/session' && req.method === 'GET') {
@@ -450,6 +523,20 @@ const server = http.createServer(async (req, res) => {
     save();
     return send(res, 200, { ok: true });
   }
+  // ----- DJ folder reorder: owner moves a folder one step up or down. The
+  // array order IS the display order (folder list + "Folder for new songs"
+  // picker). Playback is untouched — folders only organize.
+  if (p === '/api/folder/reorder' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can move folders.' });
+    const i = db.folders.findIndex(x => x.id === b.folderId);
+    if (i < 0) return send(res, 404, { ok: false, error: 'That folder does not exist.' });
+    const j = b.direction === 'up' ? i - 1 : b.direction === 'down' ? i + 1 : -1;
+    if (j < 0 || j >= db.folders.length) return send(res, 400, { ok: false, error: 'That folder is already at the end.' });
+    const tmp = db.folders[i]; db.folders[i] = db.folders[j]; db.folders[j] = tmp;
+    save();
+    return send(res, 200, { ok: true, folders: db.folders });
+  }
   if (p === '/api/song/move' && req.method === 'POST') {
     const b = await readBody(req);
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner (DJ) can move songs.' });
@@ -601,7 +688,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/effect' && req.method === 'POST') {
     const b = await readBody(req);
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can change the effect.' });
-    const ok = ['chili', 'primavera', 'verano', 'otono', 'invierno', 'halloween', 'navidad', 'julio', 'none', 'leaves', 'snow', 'fireworks'];
+    const ok = ['chili', 'primavera', 'verano', 'otono', 'invierno', 'halloween', 'thanksgiving', 'navidad', 'julio', 'none', 'leaves', 'snow', 'fireworks'];
     let eff = String(b.effect || '');
     if (eff.indexOf('custom:') === 0) {
       const t = eff.slice(7).trim();

@@ -1,7 +1,8 @@
-// Lady Spice service worker — installability + static-asset cache only.
-// Live data is NEVER cached: /api/* and /uploads/* always go to the network,
-// so chat, approvals, music state and battles stay live. The app shell
-// (index.html) is network-first, so a new deploy reaches installed apps.
+// Lady Spice service worker — installability + static-asset cache + Web Push
+// knock alerts for the owner. Live data is NEVER cached: /api/* and
+// /uploads/* always go to the network, so chat, approvals, music state and
+// battles stay live. The app shell (index.html) is network-first, so a new
+// deploy reaches installed apps.
 const CACHE = 'lady-spice-v1';
 const STATIC = [
   '/',
@@ -55,5 +56,40 @@ self.addEventListener('fetch', e => {
       if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return res;
     }))
+  );
+});
+
+// ----- Web Push: knock alerts for the owner -----
+// When someone knocks, the server sends a push (see server.js
+// notifyOwnerKnock); the service worker shows it as a phone notification,
+// even with the app closed. Nothing else pushes — only knocks.
+self.addEventListener('push', e => {
+  let data = {};
+  try { data = e.data ? e.data.json() : {}; } catch (err) {}
+  const title = data.title || 'Lady Spice 🌶️';
+  const body = data.body || 'Alguien está tocando en Lady Spice.';
+  e.waitUntil(
+    self.registration.showNotification(title, {
+      body: body,
+      icon: '/assets/icon-192.png',
+      badge: '/assets/icon-192.png',
+      tag: 'lady-spice-knock', // one notification at a time — a new knock replaces the old one
+      data: { url: (data.url || '/') }
+    })
+  );
+});
+
+// Tapping the notification opens Lady Spice (or brings the open app forward)
+// so the owner can approve the knock right away.
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = (e.notification.data && e.notification.data.url) || '/';
+  e.waitUntil(
+    clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+      const target = new URL(url, self.location.origin).href;
+      const open = list.find(c => c.url === target);
+      if (open) return open.focus();
+      return clients.openWindow(url);
+    })
   );
 });

@@ -20,7 +20,8 @@
    through the variables the page already uses, so buttons and headings follow
    automatically. Message bubbles and the composer input stay white with dark
    text in every theme so nothing washes out. The chat background photo stays
-   as it is. Chili = the current gold + wine-red look, unchanged. ----- */
+   as it is. Chili = the Lady Spice trademark logo photo itself, large and
+   centered on the wine-red background (Tita, 2026-12-22). ----- */
 body[data-season="halloween"]{--red:#3d1a5c;--red2:#7a2a9e;--gold:#ff7b00;--gold2:#ffb347;--cream:#221631;background:#12081f}
 body[data-season="navidad"]{--red:#0b3d2e;--red2:#a41220;--gold:#e8b64c;--gold2:#f5d67a;--cream:#f4f7ec;background:#071f16}
 body[data-season="otono"]{--red:#7a3b12;--red2:#a85b1e;--gold:#e8862e;--gold2:#f2a65a;--cream:#fdf3e3;background:#2b1508}
@@ -28,7 +29,28 @@ body[data-season="primavera"]{--red:#4a7a4f;--red2:#c25a8a;--gold:#f2a7c3;--gold
 body[data-season="verano"]{--red:#0e6ba8;--red2:#e8a100;--gold:#ffd23e;--gold2:#ffe27a;--cream:#fffbe8;background:#0b2a4a}
 body[data-season="invierno"]{--red:#1e5a8a;--red2:#7fb3d5;--gold:#bcd9ea;--gold2:#d9ecf7;--cream:#f2f8fc;background:#0d2438}
 body[data-season="julio"]{--red:#a41220;--red2:#1e3a8a;--gold:#ffd23e;--gold2:#ffe27a;--cream:#f4f6fb;background:#101c3f}
+body[data-season="thanksgiving"]{--red:#6b3410;--red2:#8a5a1e;--gold:#e8a33d;--gold2:#f2c14e;--cream:#fdf3e3;background:#241207}
 body[data-season="custom"]{--red:#4a0e18;--red2:#7a1f2b;--gold:#e8b64c;--gold2:#f5d67a;--cream:#fff6da;background:#2b0a10}
+/* the page background itself IS the season photo (Tita, 2026-12-22: the
+   background must look like a PHOTO of the season, not a gradient and not
+   little drawings). A soft scrim over the photo keeps the text readable:
+   dark photos get a dark scrim + light text, bright photos a light scrim +
+   dark text. The solid color is only a fallback if the photo fails to load.
+   Chili is the logo photo (contain, so the whole logo shows), not a cover photo. */
+body[data-season="navidad"] .wrap{background:linear-gradient(rgba(8,10,8,.34),rgba(8,10,8,.34)),url('assets/seasons/navidad.webp') center/cover no-repeat #071f16}
+body[data-season="halloween"] .wrap{background:linear-gradient(rgba(8,6,12,.30),rgba(8,6,12,.30)),url('assets/seasons/halloween.webp') center/cover no-repeat #12081f}
+body[data-season="otono"] .wrap{background:linear-gradient(rgba(8,6,10,.45),rgba(8,6,10,.45)),url('assets/seasons/otono.webp') center/cover no-repeat #2b1508}
+body[data-season="primavera"] .wrap{background:linear-gradient(rgba(255,251,240,.30),rgba(255,251,240,.30)),url('assets/seasons/primavera.webp') center/cover no-repeat #fdf6f9}
+body[data-season="verano"] .wrap{background:linear-gradient(rgba(255,251,240,.30),rgba(255,251,240,.30)),url('assets/seasons/verano.webp') center/cover no-repeat #fffbe8}
+body[data-season="invierno"] .wrap{background:linear-gradient(rgba(8,10,16,.30),rgba(8,10,16,.30)),url('assets/seasons/invierno.webp') center/cover no-repeat #0d2438}
+body[data-season="julio"] .wrap{background:linear-gradient(rgba(8,8,16,.25),rgba(8,8,16,.25)),url('assets/seasons/julio.webp') center/cover no-repeat #101c3f}
+body[data-season="thanksgiving"] .wrap{background:linear-gradient(rgba(10,7,4,.36),rgba(10,7,4,.36)),url('assets/seasons/thanksgiving.webp') center/cover no-repeat #241207}
+/* Chili is the Lady Spice logo photo itself (Tita, 2026-12-22: "cuando yo elija
+   chili que se ponga el fondo del logo con Lady Spice"). Shown whole and large
+   (contain, never cropped — the name must never be cut) on the wine-red
+   background, which is the same wine-red as the logo's own backdrop, so the
+   photo blends into the page. A light dark scrim keeps the text readable. */
+body[data-season="chili"] .wrap{background:linear-gradient(rgba(43,10,16,.28),rgba(43,10,16,.28)),url('assets/seasons/chili.webp') center/contain no-repeat #2b0a10}
 /* tinted nav + composer per theme (nav pills and the input stay white, so they stay readable) */
 body[data-season="halloween"] nav{background:#1d0f2e;border-bottom-color:#4a2a6b}
 body[data-season="navidad"] nav{background:#eef4e6;border-bottom-color:#c8dcc0}
@@ -37,6 +59,7 @@ body[data-season="primavera"] nav{background:#fbeef3;border-bottom-color:#ecc8d8
 body[data-season="verano"] nav{background:#fff6cc;border-bottom-color:#f0dd8a}
 body[data-season="invierno"] nav{background:#e8f2f8;border-bottom-color:#bcd9ea}
 body[data-season="julio"] nav{background:#e9edf7;border-bottom-color:#c2cdea}
+body[data-season="thanksgiving"] nav{background:#f7ead0;border-bottom-color:#e8cfa0}
 body[data-season="custom"] nav{background:#fff8e0;border-bottom-color:#e8d9a0}
 body[data-season="halloween"] .composer{background:#1d0f2e;border-top-color:#4a2a6b}
 body[data-season="navidad"] .composer{background:#eef4e6;border-top-color:#c8dcc0}
@@ -45,22 +68,67 @@ body[data-season="primavera"] .composer{background:#fbeef3;border-top-color:#ecc
 body[data-season="verano"] .composer{background:#fff6cc;border-top-color:#f0dd8a}
 body[data-season="invierno"] .composer{background:#e8f2f8;border-top-color:#bcd9ea}
 body[data-season="julio"] .composer{background:#e9edf7;border-top-color:#c2cdea}
+body[data-season="thanksgiving"] .composer{background:#f7ead0;border-top-color:#e8cfa0}
 body[data-season="custom"] .composer{background:#fff8e0;border-top-color:#e8d9a0}
-/* Halloween is the one dark page: light text on the dark page, dark text kept
-   on the white cards, bubbles and inputs, so everything stays readable. */
-body[data-season="halloween"] .wrap{color:#f2e9dc}
+/* Dark seasonal pages (navidad, halloween, otoño, invierno, 4 de Julio,
+   Thanksgiving, and Chili with its dark logo photo): the photo is darkened by the scrim, so light text on the
+   dark page, dark text kept on the white cards, bubbles, inputs and the
+   light-yellow bars, so everything stays readable. The bright seasons
+   (primavera, verano) keep the normal dark text over a light scrim. */
+body[data-season="halloween"] .wrap,body[data-season="navidad"] .wrap,body[data-season="otono"] .wrap,body[data-season="julio"] .wrap,body[data-season="invierno"] .wrap,body[data-season="thanksgiving"] .wrap{color:#f2e9dc}
 body[data-season="halloween"] #main h2{color:#ffb347}
-body[data-season="halloween"] #main h3,body[data-season="halloween"] #main label,body[data-season="halloween"] #main p{color:#f2e9dc}
-body[data-season="halloween"] #main .small,body[data-season="halloween"] #main .muted{color:#cbb8e0}
-body[data-season="halloween"] .card,body[data-season="halloween"] .inboxItem,body[data-season="halloween"] .warn{color:#2b1a12}
-body[data-season="halloween"] .msg,body[data-season="halloween"] .msg.me{color:#2b1a12}
+body[data-season="navidad"] #main h2{color:#f5d67a}
+body[data-season="otono"] #main h2{color:#f2a65a}
+body[data-season="julio"] #main h2{color:#ffe27a}
+body[data-season="invierno"] #main h2{color:#d9ecf7}
+body[data-season="thanksgiving"] #main h2{color:#f2a65a}
+body[data-season="halloween"] #main h3,body[data-season="halloween"] #main label,body[data-season="halloween"] #main p,body[data-season="navidad"] #main h3,body[data-season="navidad"] #main label,body[data-season="navidad"] #main p,body[data-season="otono"] #main h3,body[data-season="otono"] #main label,body[data-season="otono"] #main p,body[data-season="julio"] #main h3,body[data-season="julio"] #main label,body[data-season="julio"] #main p,body[data-season="invierno"] #main h3,body[data-season="invierno"] #main label,body[data-season="invierno"] #main p,body[data-season="thanksgiving"] #main h3,body[data-season="thanksgiving"] #main label,body[data-season="thanksgiving"] #main p{color:#f2e9dc}
+body[data-season="halloween"] #main .small,body[data-season="halloween"] #main .muted,body[data-season="navidad"] #main .small,body[data-season="navidad"] #main .muted,body[data-season="otono"] #main .small,body[data-season="otono"] #main .muted,body[data-season="julio"] #main .small,body[data-season="julio"] #main .muted,body[data-season="invierno"] #main .small,body[data-season="invierno"] #main .muted,body[data-season="thanksgiving"] #main .small,body[data-season="thanksgiving"] #main .muted{color:#d8c8b8}
+/* ...but small text sitting on a light surface stays dark: the yellow
+   "Now playing" bar, the white cards and inbox items, and the private-message box. */
+body[data-season="halloween"] #main .warn .small,body[data-season="navidad"] #main .warn .small,body[data-season="otono"] #main .warn .small,body[data-season="julio"] #main .warn .small,body[data-season="halloween"] #main .card .small,body[data-season="navidad"] #main .card .small,body[data-season="otono"] #main .card .small,body[data-season="julio"] #main .card .small,body[data-season="halloween"] #main .card .muted,body[data-season="navidad"] #main .card .muted,body[data-season="otono"] #main .card .muted,body[data-season="julio"] #main .card .muted,body[data-season="halloween"] #main .inboxItem .small,body[data-season="navidad"] #main .inboxItem .small,body[data-season="otono"] #main .inboxItem .small,body[data-season="julio"] #main .inboxItem .small,body[data-season="halloween"] #main #privBox .small,body[data-season="navidad"] #main #privBox .small,body[data-season="otono"] #main #privBox .small,body[data-season="julio"] #main #privBox .small,body[data-season="invierno"] #main .warn .small,body[data-season="thanksgiving"] #main .warn .small,body[data-season="invierno"] #main .card .small,body[data-season="thanksgiving"] #main .card .small,body[data-season="invierno"] #main .card .muted,body[data-season="thanksgiving"] #main .card .muted,body[data-season="invierno"] #main .inboxItem .small,body[data-season="thanksgiving"] #main .inboxItem .small,body[data-season="invierno"] #main #privBox .small,body[data-season="thanksgiving"] #main #privBox .small{color:#6b5a4a}
+body[data-season="halloween"] #main .card label,body[data-season="navidad"] #main .card label,body[data-season="otono"] #main .card label,body[data-season="julio"] #main .card label,body[data-season="halloween"] #main .inboxItem label,body[data-season="navidad"] #main .inboxItem label,body[data-season="otono"] #main .inboxItem label,body[data-season="julio"] #main .inboxItem label,body[data-season="invierno"] #main .card label,body[data-season="thanksgiving"] #main .card label,body[data-season="invierno"] #main .inboxItem label,body[data-season="thanksgiving"] #main .inboxItem label{color:#2b1a12}
+body[data-season="halloween"] .card,body[data-season="halloween"] .inboxItem,body[data-season="halloween"] .warn,body[data-season="navidad"] .card,body[data-season="navidad"] .inboxItem,body[data-season="navidad"] .warn,body[data-season="otono"] .card,body[data-season="otono"] .inboxItem,body[data-season="otono"] .warn,body[data-season="julio"] .card,body[data-season="julio"] .inboxItem,body[data-season="julio"] .warn,body[data-season="invierno"] .card,body[data-season="invierno"] .inboxItem,body[data-season="invierno"] .warn,body[data-season="thanksgiving"] .card,body[data-season="thanksgiving"] .inboxItem,body[data-season="thanksgiving"] .warn{color:#2b1a12}
+body[data-season="halloween"] .msg,body[data-season="halloween"] .msg.me,body[data-season="navidad"] .msg,body[data-season="navidad"] .msg.me,body[data-season="otono"] .msg,body[data-season="otono"] .msg.me,body[data-season="julio"] .msg,body[data-season="julio"] .msg.me,body[data-season="invierno"] .msg,body[data-season="invierno"] .msg.me,body[data-season="thanksgiving"] .msg,body[data-season="thanksgiving"] .msg.me{color:#2b1a12}
 body[data-season="halloween"] .song.playing b{color:#ffb347}
-body[data-season="halloween"] input,body[data-season="halloween"] select{color:#2b1a12}
-body[data-season="halloween"] #chatBg{opacity:.14}
+body[data-season="navidad"] .song.playing b{color:#a41220}
+body[data-season="otono"] .song.playing b{color:#a85b1e}
+body[data-season="julio"] .song.playing b{color:#1e3a8a}
+body[data-season="invierno"] .song.playing b{color:#7fb3d5}
+body[data-season="thanksgiving"] .song.playing b{color:#a85b1e}
+body[data-season="halloween"] input,body[data-season="halloween"] select,body[data-season="navidad"] input,body[data-season="navidad"] select,body[data-season="otono"] input,body[data-season="otono"] select,body[data-season="julio"] input,body[data-season="julio"] select,body[data-season="invierno"] input,body[data-season="invierno"] select,body[data-season="thanksgiving"] input,body[data-season="thanksgiving"] select{color:#2b1a12}
+body[data-season="halloween"] #chatBg{opacity:0}
+body[data-season="navidad"] #chatBg{opacity:0}
+body[data-season="otono"] #chatBg{opacity:0}
+body[data-season="primavera"] #chatBg{opacity:0}
+body[data-season="verano"] #chatBg{opacity:0}
+body[data-season="invierno"] #chatBg{opacity:0}
+body[data-season="julio"] #chatBg{opacity:0}
+body[data-season="thanksgiving"] #chatBg{opacity:0}
+body[data-season="chili"] #chatBg{opacity:0}
+/* Chili now has the dark logo photo as its background (Tita, 2026-12-22), so it
+   needs the same light text as the other dark pages — same values, own rules. */
+body[data-season="chili"] .wrap{color:#f2e9dc}
+body[data-season="chili"] #main h2{color:#f5d67a}
+body[data-season="chili"] #main h3,body[data-season="chili"] #main label,body[data-season="chili"] #main p{color:#f2e9dc}
+body[data-season="chili"] #main .small,body[data-season="chili"] #main .muted{color:#d8c8b8}
+body[data-season="chili"] #main .warn .small,body[data-season="chili"] #main .card .small,body[data-season="chili"] #main .card .muted,body[data-season="chili"] #main .inboxItem .small,body[data-season="chili"] #main #privBox .small{color:#6b5a4a}
+body[data-season="chili"] #main .card label,body[data-season="chili"] #main .inboxItem label{color:#2b1a12}
+body[data-season="chili"] .card,body[data-season="chili"] .inboxItem,body[data-season="chili"] .warn{color:#2b1a12}
+body[data-season="chili"] .msg,body[data-season="chili"] .msg.me{color:#2b1a12}
+body[data-season="chili"] .song.playing b{color:#f5d67a}
+body[data-season="chili"] input,body[data-season="chili"] select{color:#2b1a12}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#2b0a10;color:var(--ink)}
 button{font:inherit;cursor:pointer}input,select{font:inherit}
 .wrap{max-width:520px;margin:0 auto;min-height:100vh;min-height:100dvh;background:var(--cream);position:relative;overflow:hidden;display:flex;flex-direction:column}
-.logo{width:100%;height:auto;display:block;background:#8a9a5b;object-fit:contain}
+.logo{width:100%;height:auto;max-height:56vh;object-fit:contain;display:block;background:transparent}
+/* entry screen (Tita, 2026-12-20): the big chili with its gold flourishes sits
+   directly on the dark wine-red background — no box, no frame around it.
+   The chili artwork is the transparent cut-out (gold-chili-3d-ornate.png). */
+#gate{background:#2b0a10}
+#gate h1{color:#f5d67a}
+#gate>div>p{color:#f2e9dc}
+#gate>div>p.small{color:#d8c8b8}
 .badge{display:inline-block;background:var(--red);color:#fff;border-radius:999px;padding:4px 12px;font-size:12px;letter-spacing:.08em;font-weight:700}
 .card{margin:14px;padding:16px;background:#fff;border:1px solid #ead9b8;border-radius:16px;box-shadow:0 2px 10px rgba(0,0,0,.08)}
 h1{font-size:22px;margin:8px 0 4px;color:var(--red)}h2{font-size:17px;margin:0 0 8px;color:var(--red)}h3{font-size:15px;margin:14px 0 6px}
@@ -70,17 +138,14 @@ input[type=text],input[type=date]{width:100%;padding:12px;border:1px solid #d9c4
 .btn{display:block;width:100%;padding:13px;border:0;border-radius:12px;background:var(--red);color:#fff;font-weight:700;margin-top:12px}
 .btn.gold{background:var(--gold);color:#3a2400}.btn.ghost{background:#fff;color:var(--red);border:1px solid var(--red)}
 .btn.small{width:auto;display:inline-block;padding:8px 12px;margin:4px 4px 0 0;font-size:14px}
+.btn.arrow{min-width:44px;padding:10px 12px;font-size:17px;line-height:1}
+.btn:disabled{opacity:.35}
 .hidden{display:none!important}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pill{display:inline-block;background:#f3e6c8;border-radius:999px;padding:4px 10px;font-size:12px;margin:2px}
 .dot{width:9px;height:9px;border-radius:50%;background:#2fae5f;display:inline-block;margin-right:4px}
 .dot.off{background:#bbb}
 #chatBg{position:absolute;inset:0;background:url('assets/lady-spice-logo.jpg') center/cover no-repeat;opacity:.08;pointer-events:none}
-/* seasonal background details: faint decorations of the season behind everything in the chat (Tita, 2026-12-10: "cuando se cambien las temporadas salgan detalles de fondo") — trees for Navidad, pumpkins for Halloween, leaves for Otoño. They sit under the sections (z-index 0, sections are 1, header 5, nav 4), so they show in the empty space around the messages and never over the text */
-#seasonBg{position:absolute;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-#seasonBg span{position:absolute;opacity:.5;line-height:1}
-#seasonBg .seasonLight{animation:twinkle 1.4s ease-in-out infinite alternate}
-@keyframes twinkle{from{opacity:.3;transform:scale(.75)}to{opacity:1;transform:scale(1.2)}}
 header{position:sticky;top:0;z-index:5;background:var(--red);color:#fff;padding:10px 12px;display:flex;gap:10px;align-items:center}
 header img{width:44px;height:40px;object-fit:contain;border-radius:8px;background:#8a9a5b}
 header b{font-size:17px}header span{font-size:12px;opacity:.85}
@@ -88,7 +153,7 @@ header b{font-size:17px}header span{font-size:12px;opacity:.85}
 header>div{flex:1;min-width:0}
 header b,header span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav{display:flex;gap:6px;padding:8px 10px;background:#fff;border-bottom:1px solid #ead9b8;position:sticky;top:60px;z-index:4;overflow-x:auto}
-nav button{white-space:nowrap;border:1px solid #d9c49a;background:#fff;border-radius:999px;padding:7px 12px}
+nav button{white-space:nowrap;border:1px solid #d9c49a;background:#fff;color:#2b1a12;border-radius:999px;padding:7px 12px}
 nav button.on{background:var(--red);color:#fff;border-color:var(--red)}
 #main{position:relative;display:flex;flex-direction:column;flex:1;min-height:0}
 section{padding:12px;position:relative;z-index:1}
@@ -129,11 +194,17 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
 .warn{background:#fff3cd;border:1px solid #e8b64c;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px}
 .fxLayer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:50}
 .fxEmoji{position:absolute;bottom:-50px;animation:floatUp 2.8s ease-out forwards;text-shadow:0 1px 4px rgba(0,0,0,.28)}
+/* slow rise (6s) for the seasonal Halloween bats/ghosts — same calm pace as
+   the falling leaves and snow, so they drift up gently instead of rushing */
+.fxEmoji.slow{animation-duration:6s}
 /* entrance chilis + Lady Spice logos: same rise, but slower (5.5s) so they
    drift up gently instead of rushing — reactions keep the fast 2.8s */
 .fxChili{position:absolute;bottom:-50px;animation:floatUp 4s ease-out forwards}
 .fxBurst{position:absolute;bottom:-50px;width:6px;height:6px;border-radius:50%;background:#fff;box-shadow:0 0 8px 2px rgba(255,255,255,.95),0 0 20px 8px rgba(255,215,106,.75);animation:floatUp 2.8s ease-out forwards}
 .fxBurst.inTile{animation:floatUpTile 2.8s ease-out forwards}
+/* slow rocket (6s) for the seasonal 4th of July stream — the 🎆 reaction
+   keeps the fast 2.8s rocket */
+.fxBurst.slow{animation-duration:6s}
 .fxSpark{position:absolute;left:0;top:0;width:9px;height:9px;border-radius:50%;opacity:0;box-shadow:0 0 8px 2px rgba(255,255,255,.55);animation:burstPop 1.1s ease-out forwards}
 @keyframes burstPop{0%{transform:translate(0,0) scale(.4);opacity:0}15%{opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) scale(1);opacity:0}}
 @keyframes floatUp{0%{transform:translateY(0) scale(.6) rotate(-8deg);opacity:0}12%{opacity:1}100%{transform:translateY(-72vh) scale(1.25) rotate(10deg);opacity:0}}
@@ -211,7 +282,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
   <div id="fxLayer" class="fxLayer"></div>
   <!-- GATE -->
   <div id="gate">
-    <img class="logo" src="assets/gold-chili.webp" alt="Lady Spice — golden chili with flame">
+    <img class="logo" src="assets/gold-chili-3d-ornate.png" alt="Lady Spice — golden chili with flame">
     <div style="padding:0 16px 16px">
       <span class="badge">18+ · ADULTS ONLY</span>
       <h1>Lady Spice is invite-only</h1>
@@ -246,7 +317,6 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
   <div id="main" class="hidden">
     <div id="chatBg"></div>
     <div id="discoLights" data-genre="none" aria-hidden="true"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div><div class="orb o5"></div></div>
-    <div id="seasonBg" aria-hidden="true"></div>
     <header>
       <img src="assets/lady-spice-logo.jpg" alt="Lady Spice logo">
       <div style="flex:1"><b>Lady Spice</b><br><span id="meLine">18+ · Adults only</span></div>
@@ -315,7 +385,8 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       </div>
       <div class="composer">
         <button class="btn small gold" style="margin:0" onclick="toggleBattlePicker()" title="Invite to a video battle">⚔️</button>
-        <button class="btn small gold" style="margin:0" onclick="speakWelcome()" title="Escuchar bienvenida">🔊</button>
+        <button class="btn small gold" style="margin:0" onclick="speakWelcome(true)" title="Escuchar bienvenida">🔊</button>
+        <button class="btn small gold hidden" id="welcomeStopBtn" style="margin:0" onclick="stopWelcome()" title="Parar bienvenida — Stop welcome">⏹️</button>
         <button class="btn small gold ownerOnly" id="hostMicBtn" style="margin:0" onclick="toggleHostMic()" title="Habla con tu voz — nadie te ve">🎙️</button>
         <button class="btn small" style="margin:0" onclick="document.getElementById('msgFile').click()">📷</button>
         <input id="msgText" type="text" placeholder="Type a message…" onkeydown="if(event.key==='Enter')sendMessage()">
@@ -354,6 +425,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
             <button class="btn small" data-effect="otono" onclick="setEffect('otono')">🍂 Otoño</button>
             <button class="btn small" data-effect="invierno" onclick="setEffect('invierno')">❄️ Invierno</button>
             <button class="btn small" data-effect="halloween" onclick="setEffect('halloween')">🎃 Halloween</button>
+            <button class="btn small" data-effect="thanksgiving" onclick="setEffect('thanksgiving')">🦃 Thanksgiving</button>
             <button class="btn small" data-effect="navidad" onclick="setEffect('navidad')">🎄 Navidad</button>
             <button class="btn small" data-effect="julio" onclick="setEffect('julio')">🎆 4 de Julio</button>
             <button class="btn small" data-effect="none" onclick="setEffect('none')">🚫 Ninguno</button>
@@ -398,6 +470,10 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
         <option value="medio">🚶 Mediano</option>
         <option value="rapido">🐇 Rápido — parpadea con cada golpe</option>
       </select>
+      <h2>🔔 Avisos cuando alguien toque</h2>
+      <p class="small">Cuando alguien toque para entrar, te llega un aviso al teléfono aunque la app esté cerrada, para que la abras y lo apruebes. Solo funciona con la app en línea.</p>
+      <div class="row"><button class="btn small gold" id="pushBtn" style="margin:0" onclick="togglePush()">🔔 Avisarme cuando alguien toque</button></div>
+      <p class="small" id="pushStatus">Avisos apagados.</p>
       <h2>Temporada y fondo</h2>
       <p class="small">La temporada, la foto de fondo y la frase del día se cambian en la pestaña Temporada.</p>
       <div class="row"><button class="btn small gold" style="margin:0" onclick="showTab('season')">🍂 Ir a Temporada y fondo</button></div>
@@ -609,11 +685,17 @@ async function checkMyStatus(){
   if(s && s.status==='approved'){ ME=s; return openMain(); } alert('Not approved yet — please wait for the owner.');
 }
 // Welcome voice — it must play on EVERY entry, and the music starts by
-// itself only after the welcome finishes talking.
+// itself only after the welcome finishes talking. It plays ONCE per entry:
+// never again while already inside, even when switching tabs or when the
+// entry play was blocked and the first tap comes later. The ⏹️ button next
+// to 🔊 stops it at once.
 // Phones block sound until the person touches the screen once, so when the
 // welcome cannot start on entry (saved login, no tap yet) it waits for the
-// first tap and then plays — and the music hushes while it speaks.
+// first tap within 60 seconds of entry and then plays — and the music hushes while it speaks.
 let WELCOME_PLAYING = false, WELCOME_ARMED = false;
+let WELCOME_DONE = false; // welcome already played (or stopped) in this page session — auto-play never runs again until a fresh entry (page reload / leave and re-enter starts a new session)
+let WELCOME_AUDIO = null; // the Audio element now playing the welcome, so the stop button can pause it
+let WELCOME_RETRY_FN = null, WELCOME_RETRY_TIMER = null; // the first-tap retry only lives for the entry moment
 function welcomeHushMusic(sec){
   // music never talks over the welcome: pause it now and hold the auto-start
   // until the welcome ends (the 3s poll restarts the music when the hold lifts)
@@ -621,37 +703,69 @@ function welcomeHushMusic(sec){
   try{ const p=$('player'); if(p && !p.paused) p.pause(); }catch(e){}
   try{ if(typeof YT_PLAYER!=='undefined' && YT_PLAYER && YT_PLAYER_READY) YT_PLAYER.pauseVideo(); }catch(e){}
 }
-function welcomeFinished(){ WELCOME_PLAYING = false; MUSIC_HOLD_UNTIL = 0; }
+function welcomeFinished(){ WELCOME_PLAYING = false; MUSIC_HOLD_UNTIL = 0; updateWelcomeStopBtn(); }
+function updateWelcomeStopBtn(){
+  // the stop button only shows while the welcome is actually playing
+  const b = $('welcomeStopBtn'); if(!b) return;
+  b.classList.toggle('hidden', !WELCOME_PLAYING);
+}
+function disarmWelcomeRetry(){
+  // take the first-tap retry down for good in this session
+  if(WELCOME_RETRY_FN){ document.removeEventListener('pointerdown', WELCOME_RETRY_FN); document.removeEventListener('touchstart', WELCOME_RETRY_FN); WELCOME_RETRY_FN = null; }
+  if(WELCOME_RETRY_TIMER){ clearTimeout(WELCOME_RETRY_TIMER); WELCOME_RETRY_TIMER = null; }
+  WELCOME_ARMED = false;
+}
+function stopWelcome(){
+  // stop the welcome at once — pause the recording and cancel the robot voice —
+  // lift the music hold so the music can start, and mark the welcome done for
+  // this entry so it never starts again while already inside.
+  try{ if(WELCOME_AUDIO){ WELCOME_AUDIO.pause(); WELCOME_AUDIO = null; } }catch(e){}
+  try{ if('speechSynthesis' in window) window.speechSynthesis.cancel(); }catch(e){}
+  disarmWelcomeRetry();
+  WELCOME_DONE = true;
+  welcomeFinished();
+}
 function armWelcomeRetry(){
-  if(WELCOME_ARMED) return; WELCOME_ARMED = true;
+  // Phones block sound until the person touches the screen once, so when the
+  // welcome cannot start on entry it waits for the first tap — but ONLY for
+  // the entry moment. If nobody taps within 60 seconds of entry, the welcome
+  // simply does not play this time: a later tap while already inside
+  // (switching tabs, looking for music) must never start it.
+  if(WELCOME_ARMED || WELCOME_DONE) return; WELCOME_ARMED = true;
   const onTap = function(){
-    document.removeEventListener('pointerdown', onTap);
-    document.removeEventListener('touchstart', onTap);
-    WELCOME_ARMED = false;
-    speakWelcome();
+    disarmWelcomeRetry();
+    if(!WELCOME_DONE) speakWelcome();
   };
+  WELCOME_RETRY_FN = onTap;
   document.addEventListener('pointerdown', onTap);
   document.addEventListener('touchstart', onTap);
+  WELCOME_RETRY_TIMER = setTimeout(disarmWelcomeRetry, 60000);
 }
-function speakWelcome(){
+function speakWelcome(force){
+  // force = the 🔊 button, replay on demand. Without force this is the
+  // automatic entry welcome: it plays ONCE per entry session, never again
+  // while already inside — tab switches, the 3s poll and re-renders cannot
+  // replay it, and a second openMain in the same session cannot either.
   if(WELCOME_PLAYING) return; // never speak twice at once
+  if(!force && WELCOME_DONE) return;
   try{
     // Pre-recorded welcome — warm Latin American Spanish / US English voice.
     // This replaces the phone's robotic voice and stops the double-speaking.
     const lang0 = (ME && ME.lang) || localStorage.getItem('ls-lang') || 'es';
     const wfile = lang0 === 'en' ? 'assets/welcome-en.mp3' : 'assets/welcome-es.mp3';
     const wa = new Audio(wfile);
-    wa.onended = welcomeFinished;
-    wa.onerror = function(){ WELCOME_PLAYING = false; speakWelcomeRobot(); };
+    WELCOME_AUDIO = wa;
+    wa.onended = function(){ WELCOME_AUDIO = null; welcomeFinished(); };
+    wa.onerror = function(){ WELCOME_AUDIO = null; WELCOME_PLAYING = false; speakWelcomeRobot(); };
     const pr = wa.play();
     if(pr && pr.then){
-      pr.then(function(){ WELCOME_PLAYING = true; welcomeHushMusic(30); }).catch(function(){
+      pr.then(function(){ WELCOME_PLAYING = true; WELCOME_DONE = true; updateWelcomeStopBtn(); welcomeHushMusic(30); }).catch(function(){
         // phone blocked the sound (no touch yet) — play it on the first tap
-        WELCOME_PLAYING = false; armWelcomeRetry();
+        WELCOME_AUDIO = null; WELCOME_PLAYING = false; armWelcomeRetry();
       });
-    } else { WELCOME_PLAYING = true; welcomeHushMusic(30); }
+    } else { WELCOME_PLAYING = true; WELCOME_DONE = true; updateWelcomeStopBtn(); welcomeHushMusic(30); }
     return;
-  }catch(e){ WELCOME_PLAYING = false; }
+  }catch(e){ WELCOME_AUDIO = null; WELCOME_PLAYING = false; }
   speakWelcomeRobot();
 }
 function speakWelcomeRobot(){
@@ -678,7 +792,7 @@ function speakWelcomeRobot(){
     }
     u.rate = 0.78; u.pitch = 0.8;
     u.onend = welcomeFinished;
-    WELCOME_PLAYING = true; welcomeHushMusic(40);
+    WELCOME_PLAYING = true; WELCOME_DONE = true; updateWelcomeStopBtn(); welcomeHushMusic(40);
     window.speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -690,7 +804,7 @@ function openMain(){
   $('gate').classList.add('hidden'); $('main').classList.remove('hidden');
   $('meLine').textContent = ((ME && ME.isOwner) ? '' : (ME? ME.name+' · ' : '')) + '18+ · Adults only' + (ME && ME.isOwner ? ' · Owner' : ''); // owner line drops the repeated 'Lady Spice · ' so the full name fits in the one-row header (Tita, 2026-12-10)
   MUSIC_HOLD_UNTIL = Date.now() + 45000; // safety cap only — the hold lifts the moment the welcome actually ends, so the music starts by itself right after it
-  speakWelcome(); // plays on every entry, however many times she comes in
+  speakWelcome(); // plays once per entry — never again while already inside (leave and re-enter starts a new page session, so it plays again then)
   showChilis();
   applyVisibility();
   if(ME && ME.isOwner) $('ownerMusic').classList.remove('hidden');
@@ -764,7 +878,7 @@ function renderState(st){
   const pplBtn=document.querySelector('button[data-tab="people"]');
   if(pplBtn) pplBtn.classList.toggle('hidden', !(ME&&ME.isOwner) && !GUEST_SEE.people);
   const djBarEl=$('djBar'); if(djBarEl) djBarEl.classList.toggle('hidden', !(ME&&ME.isOwner) && !GUEST_SEE.nowPlaying);
-  if(ME&&ME.isOwner){ const gp=$('guestPeopleChk'); if(gp) gp.checked=GUEST_SEE.people; const gn=$('guestNowChk'); if(gn) gn.checked=GUEST_SEE.nowPlaying; renderLightsSettings(st); }
+  if(ME&&ME.isOwner){ const gp=$('guestPeopleChk'); if(gp) gp.checked=GUEST_SEE.people; const gn=$('guestNowChk'); if(gn) gn.checked=GUEST_SEE.nowPlaying; renderLightsSettings(st); checkPushState(); }
   // DJ — guests never see the list; they only hear the music (the player sync below)
   const cur = st.playlist.find(s=>s.id===st.dj.currentSongId);
   $('djNow').textContent = cur? ('Now playing: '+cur.title) : 'No song playing';
@@ -1015,7 +1129,7 @@ function renderDJ(st){
   if(CUR_FOLDER===null){
     // folder list: Todas first, then each folder with its song count
     const cards=[`<div class="song" onclick="openFolder('all')"><div><b>📁 Todas</b> — all songs<br><span class="small">${songs.length} song${songs.length===1?'':'s'}</span></div><div><button class="btn small">Open ›</button></div></div>`];
-    folders.forEach(f=>{
+    folders.forEach((f,i)=>{
       const n=songs.filter(s=>s.folderId===f.id).length;
       let nameHtml;
       if(RENAME_ID===f.id){
@@ -1023,7 +1137,10 @@ function renderDJ(st){
       } else {
         nameHtml=`<b>📁 ${esc(f.name)}</b>` + (f.builtin?'':` <button class="btn small ghost" onclick="event.stopPropagation();startRename('${f.id}')">✏️</button> <button class="btn small ghost" onclick="event.stopPropagation();deleteFolder('${f.id}')">🗑️</button>`);
       }
-      cards.push(`<div class="song" onclick="openFolder('${f.id}')"><div>${nameHtml}<br><span class="small">${n} song${n===1?'':'s'}</span></div><div><button class="btn small">Open ›</button></div></div>`);
+      // ↑↓ move the folder one step — first folder can't go up, last can't go down
+      const up=`<button class="btn small arrow" ${i===0?'disabled':''} title="Subir" onclick="event.stopPropagation();moveFolder('${f.id}','up')">↑</button>`;
+      const down=`<button class="btn small arrow" ${i===folders.length-1?'disabled':''} title="Bajar" onclick="event.stopPropagation();moveFolder('${f.id}','down')">↓</button>`;
+      cards.push(`<div class="song" onclick="openFolder('${f.id}')"><div>${nameHtml}<br><span class="small">${n} song${n===1?'':'s'}</span></div><div>${up} ${down}<button class="btn small">Open ›</button></div></div>`);
     });
     fv.innerHTML=cards.join('');
     pl.innerHTML='';
@@ -1060,6 +1177,14 @@ async function deleteFolder(id){
   if(MODE==='server'){ const r=await api('/api/folder/delete',{token:TOKEN,folderId:id}); if(!r.ok){ alert(r.error||'Could not delete the folder.'); return; } }
   else { const d=localInit(); d.playlist.forEach(s=>{ if(s.folderId===id) s.folderId='general'; }); d.folders=d.folders.filter(x=>x.id!==id); localSave(d); }
   if(CUR_FOLDER===id) CUR_FOLDER=null;
+  DJ_SIG=''; refresh();
+}
+// ----- Move a DJ folder one step up or down. Only the array order changes —
+// playback still runs the whole list, and every song stays in its folder.
+async function moveFolder(id, dir){
+  if(!ME||!ME.isOwner) return;
+  if(MODE==='server'){ const r=await api('/api/folder/reorder',{token:TOKEN,folderId:id,direction:dir}); if(!r.ok){ alert(r.error||'Could not move the folder.'); return; } }
+  else { const d=localInit(); const i=d.folders.findIndex(x=>x.id===id); const j=dir==='up'?i-1:dir==='down'?i+1:-1; if(i<0||j<0||j>=d.folders.length) return; const tmp=d.folders[i]; d.folders[i]=d.folders[j]; d.folders[j]=tmp; localSave(d); }
   DJ_SIG=''; refresh();
 }
 async function moveSong(id, folderId){
@@ -1487,10 +1612,10 @@ function reactionSound(emoji, lang){
 // colored sparks (Tita, 2026-12-10: the old ones looked like a little box
 // going up, not like real fireworks). Used by the 🎆 reaction and by the
 // 4th of July seasonal stream.
-function spawnFireworkBurst(box, leftPct, inTile){
+function spawnFireworkBurst(box, leftPct, inTile, slow){
   const colors=['#ffd76a','#ff6b81','#4ecdc4','#b388ff','#ff8c42','#ffffff'];
   const b = document.createElement('span');
-  b.className = 'fxBurst' + (inTile ? ' inTile' : '');
+  b.className = 'fxBurst' + (inTile ? ' inTile' : '') + (slow ? ' slow' : '');
   b.style.left = (leftPct != null ? leftPct : (8 + Math.random()*84)) + '%';
   b.style.animationDelay = (Math.random()*0.6) + 's';
   for(let j=0;j<12;j++){
@@ -1501,11 +1626,12 @@ function spawnFireworkBurst(box, leftPct, inTile){
     const dist = 44 + Math.random()*44; // bigger explosion than before
     s.style.setProperty('--dx', Math.cos(ang)*dist + 'px');
     s.style.setProperty('--dy', Math.sin(ang)*dist + 'px');
-    s.style.animationDelay = (0.9 + Math.random()*0.5) + 's';
+    // slow rocket: burst near the top of the 6s rise, not at 1s while still low
+    s.style.animationDelay = (slow ? (4.6 + Math.random()*0.6) : (0.9 + Math.random()*0.5)) + 's';
     b.appendChild(s);
   }
   box.appendChild(b);
-  setTimeout(()=>{ b.remove(); }, 4200);
+  setTimeout(()=>{ b.remove(); }, slow ? 9000 : 4200);
   return b;
 }
 function showReaction(emoji, lang, target){
@@ -1666,7 +1792,7 @@ function lightTick(){
 // the colors changed but the symbols never showed). The stream runs on every
 // tab, including Temporada itself, so she sees them the second she picks a season.
 // The page theme (colors) and the floating symbols are the same one choice.
-const EFFECTS = { chili:'🌶️ Chili', primavera:'🌸 Primavera', verano:'☀️ Verano', otono:'🍂 Otoño', invierno:'❄️ Invierno', halloween:'🎃 Halloween', navidad:'🎄 Navidad', julio:'🎆 4 de Julio', none:'🚫 Ninguno' };
+const EFFECTS = { chili:'🌶️ Chili', primavera:'🌸 Primavera', verano:'☀️ Verano', otono:'🍂 Otoño', invierno:'❄️ Invierno', halloween:'🎃 Halloween', thanksgiving:'🦃 Thanksgiving', navidad:'🎄 Navidad', julio:'🎆 4 de Julio', none:'🚫 Ninguno' };
 function effectLabel(e){
   if(!e) return EFFECTS.chili;
   if(e.indexOf('custom:')===0) return '✏️ ' + e.slice(7);
@@ -1680,16 +1806,19 @@ function spawnParticles(effect, count){
   if(effect==='leaves') effect='otono';
   if(effect==='snow') effect='invierno';
   if(effect==='fireworks') effect='julio';
-  // Navidad is three kinds at once: snow falling + soft lights rising + little trees
+  // Navidad: snow falling + little gifts falling AND rising (Tita, 2026-12-22: "los regalitos van bajando. Van subiendo.") + soft lights rising (the photo already has the tree and the gifts)
   if(effect==='navidad'){
-    spawnParticles('invierno', Math.max(2, Math.floor(count/3)));
-    spawnParticles('__sparkles', Math.max(1, Math.floor(count/3)));
-    spawnParticles('__trees', Math.max(1, count - Math.max(2, Math.floor(count/3)) - Math.max(1, Math.floor(count/3))));
+    const q = Math.max(1, Math.floor(count/4));
+    spawnParticles('invierno', q);
+    spawnParticles('__giftsFall', q);
+    spawnParticles('__giftsRise', q);
+    spawnParticles('__sparkles', count - 3*q);
     return;
   }
-  // 4th of July: real fireworks, not an emoji rising — a bright rocket goes up and bursts (Tita, 2026-12-10)
+  // 4th of July: real fireworks, not an emoji rising — a bright rocket goes up slowly and bursts (Tita, 2026-12-10), and sparks drift down calmly, so it falls too (Tita, 2026-12-22: it only rose, and too fast)
   if(effect==='julio'){
-    for(let i=0;i<count;i++) spawnFireworkBurst(layer, null, false);
+    for(let i=0;i<count;i++) spawnFireworkBurst(layer, null, false, true);
+    spawnParticles('__sparksFall', count);
     return;
   }
   for(let i=0;i<count;i++){
@@ -1697,23 +1826,43 @@ function spawnParticles(effect, count){
     if(effect==='chili'){
       s=document.createElement('img'); s.className='fxEmoji'; s.src='assets/gold-chili-3d-ornate.png'; s.alt='';
       s.style.width=(38+Math.random()*28)+'px';
-    } else if(effect==='__sparkles' || effect==='verano'){
-      s=document.createElement('span'); s.className='fxEmoji'; s.textContent=(effect==='verano' && Math.random()<0.5 ? '☀️' : '✨');
+    } else if(effect==='__sparkles'){
+      s=document.createElement('span'); s.className='fxEmoji'; s.textContent='✨';
       s.style.fontSize=(22+Math.random()*14)+'px';
-    } else if(effect==='__trees'){
-      s=document.createElement('span'); s.className='fxEmoji'; s.textContent='🎄';
-      s.style.fontSize=(26+Math.random()*12)+'px';
+    } else if(effect==='__giftsFall'){
+      s=document.createElement('span'); s.className='fxFall'; s.textContent='🎁';
+      s.style.fontSize=(22+Math.random()*12)+'px';
+    } else if(effect==='__giftsRise'){
+      s=document.createElement('span'); s.className='fxEmoji'; s.textContent='🎁';
+      s.style.fontSize=(22+Math.random()*12)+'px';
+    } else if(effect==='__sparksFall'){
+      // 4th of July sparks drifting down calmly after the bursts
+      s=document.createElement('span'); s.className='fxFall'; s.textContent='✨';
+      s.style.fontSize=(18+Math.random()*12)+'px';
+    } else if(effect==='verano'){
+      // little suns rise, little palms fall — over the beach photo
+      s=document.createElement('span');
+      if(Math.random()<0.5){ s.className='fxEmoji'; s.textContent='☀️'; }
+      else { s.className='fxFall'; s.textContent='🌴'; }
+      s.style.fontSize=(22+Math.random()*14)+'px';
     } else if(effect==='primavera'){
       s=document.createElement('span'); s.className='fxFall'; s.textContent=(Math.random()<0.5?'🌸':'🌺');
       s.style.fontSize=(20+Math.random()*12)+'px';
     } else if(effect==='otono'){
       s=document.createElement('span'); s.className='fxFall'; s.textContent=(Math.random()<0.5?'🍂':'🍁');
       s.style.fontSize=(22+Math.random()*12)+'px';
+    } else if(effect==='thanksgiving'){
+      s=document.createElement('span'); s.className='fxFall'; s.textContent=(Math.random()<0.5?'🍂':'🍁');
+      s.style.fontSize=(22+Math.random()*12)+'px';
     } else if(effect==='invierno'){
       s=document.createElement('span'); s.className='fxFall slow'; s.textContent='❄️';
       s.style.fontSize=(18+Math.random()*14)+'px'; s.style.opacity='0.95'; // bigger snow so white flakes show on the light chat background
     } else if(effect==='halloween'){
-      s=document.createElement('span'); s.className='fxEmoji'; s.textContent=(Math.random()<0.5?'🎃':'👻');
+      // bats and ghosts drift up AND down slowly, calm like the falling leaves and snow (Tita, 2026-12-22: they only rose, and too fast)
+      s=document.createElement('span');
+      if(Math.random()<0.5){ s.className='fxEmoji slow'; }
+      else { s.className='fxFall'; }
+      s.textContent=(Math.random()<0.5?'🦇':'👻');
       s.style.fontSize=(24+Math.random()*14)+'px';
     } else if(effect==='julio'){
       s=document.createElement('span'); s.className='fxEmoji'; s.textContent='✨';
@@ -1740,7 +1889,7 @@ function spawnParticles(effect, count){
 function spawnAmbient(){
   // no tab check: the season must be visible on every screen, not only in the chat
   const e=AMBIENT_EFFECT||'chili';
-  const n = (e==='invierno'||e==='snow'||e==='navidad')?8 : (e==='otono'||e==='leaves'||e==='primavera')?7 : (e==='julio')?3 : 6; // more symbols, so the season is obvious; julio is 3 real fireworks per burst, not 6
+  const n = (e==='invierno'||e==='snow'||e==='navidad')?8 : (e==='otono'||e==='leaves'||e==='primavera'||e==='thanksgiving')?7 : (e==='julio')?3 : 6; // more symbols, so the season is obvious; julio is 3 real fireworks per burst, not 6
   spawnParticles(e, n);
 }
 // ----- Full-page seasonal themes: the whole page dresses up for the season
@@ -1748,39 +1897,10 @@ function spawnAmbient(){
 // until she changes it (Christmas all December, Halloween all October);
 // sending a seasonal reaction never changes it. Applied on every state
 // refresh, so every phone inside (owner and guests) sees the same page.
-const SEASON_THEMES = { chili:'#4a0e18', halloween:'#3d1a5c', navidad:'#0b3d2e', otono:'#7a3b12', primavera:'#4a7a4f', verano:'#0e6ba8', invierno:'#1e5a8a', julio:'#a41220', custom:'#4a0e18' };
-// ----- Seasonal background details: [emoji, left%, top%, size px] — the
-// decorations of the season, sitting quietly behind the chat. Chili (the
-// default) and custom keep the page clean, with nothing added.
-const SEASON_BG = {
-  // Navidad: trees with ornaments (bolitas), a gift, snow — plus a string of
-  // little Christmas lights across the top that twinkle (Tita, 2026-12-10)
-  navidad:[['🎄',2,70,64],['🎄',86,68,58],['❄️',8,20,30],['❄️',84,28,26],['✨',20,20,24],['🎁',78,76,40],['✨',68,22,22],['❄️',46,18,24],
-    ['🔴',6,17,16,'seasonLight','0s'],['🟡',18,17,16,'seasonLight','.2s'],['🟢',30,17,16,'seasonLight','.4s'],['🔵',42,17,16,'seasonLight','.6s'],['🔴',54,17,16,'seasonLight','.8s'],['🟡',66,17,16,'seasonLight','1s'],['🟢',78,17,16,'seasonLight','1.2s'],
-    ['🔴',5,72,16],['🟡',9,75,14],['🟢',89,70,16],['🔵',85,74,14]],
-  halloween:[['🎃',3,72,60],['🎃',86,70,54],['👻',80,18,44],['🦇',10,18,36],['🕷️',88,45,30],['🎃',46,17,34]],
-  // Otoño: a garland of autumn leaves across the top, leaves scattered around, one pumpkin — nicely decorated (Tita, 2026-12-10)
-  otono:[['🍂',6,17,30,'',''],['🍁',20,17,28,'',''],['🍂',34,17,30,'',''],['🍁',48,17,28,'',''],['🍂',62,17,30,'',''],['🍁',76,17,28,'',''],
-    ['🍂',4,30,40],['🍁',86,34,38],['🍂',8,58,34],['🍁',88,56,36],['🎃',82,70,44]],
-  primavera:[['🌸',5,18,38],['🌺',85,18,36],['🌷',8,58,34],['🌸',88,54,36],['🦋',46,18,32],['🌺',78,72,34]],
-  verano:[['☀️',84,18,56],['🌴',4,68,56],['🌺',88,58,32],['🐚',10,30,30],['🌺',6,20,30]],
-  invierno:[['❄️',6,18,34],['❄️',86,20,30],['⛄',84,66,56],['❄️',10,56,28],['❄️',46,18,26],['⛄',4,72,48]],
-  // 4 de Julio: the American flag, big, plus red/white/blue stars and dots (Tita, 2026-12-10)
-  julio:[['🇺🇸',82,18,64],['🇺🇸',4,70,44],['⭐',20,18,26],['⭐',70,18,24],['🔴',12,40,18],['⚪',88,40,18],['🔵',46,18,18],['✨',60,58,24],['⭐',30,68,24]]
-};
-let SEASON_BG_FOR=null;
-function renderSeasonBg(effect){
-  const base=(effect||'chili').split(':')[0];
-  if(SEASON_BG_FOR===base) return; // rebuild only when the season changes, not on every 3s poll
-  SEASON_BG_FOR=base;
-  const layer=$('seasonBg'); if(!layer) return;
-  const items=SEASON_BG[base]||[];
-  // items: [emoji, left%, top%, size px, optional class, optional animation-delay]
-  layer.innerHTML=items.map(([e,l,t,s,cls,d])=>`<span${cls?` class="${cls}"`:''} style="left:${l}%;top:${t}%;font-size:${s}px${d?`;animation-delay:${d}`:''}">${e}</span>`).join('');
-}
+const SEASON_THEMES = { chili:'#4a0e18', halloween:'#3d1a5c', navidad:'#0b3d2e', thanksgiving:'#6b3410', otono:'#7a3b12', primavera:'#4a7a4f', verano:'#0e6ba8', invierno:'#1e5a8a', julio:'#a41220', custom:'#4a0e18' };
 function applySeasonTheme(effect){
   if(!effect) return;
-  renderSeasonBg(effect); // background details of the season, behind the chat
+  // the photo background + scrim come from CSS (body[data-season] .wrap)
   const base = effect.split(':')[0]; // 'custom:🎄' -> 'custom'
   if(base==='none') return; // no floaters — the page theme stays as it was
   if(!(base in SEASON_THEMES)) return;
@@ -2503,6 +2623,72 @@ async function saveLights(){
   else { const d=localInit(); d.lights=L; localSave(d); }
   refresh();
 }
+// ----- Push notifications (Ajustes, owner-only): warn the owner when
+// someone knocks, even with the app closed. Only on her tap — never
+// auto-prompted on load. Needs the live app (server mode) and the VAPID
+// keys on Render (see HOSTING.md); without them the button says so.
+let PUSH_STATE = 'unknown'; // unknown|on|off|denied|unsupported|nolive|noserver
+let PUSH_CHECKED = false;
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+function renderPushSettings() {
+  const btn = $('pushBtn'), st = $('pushStatus');
+  if (!btn || !st) return;
+  if (PUSH_STATE === 'on') { btn.textContent = '🔔 Avisos prendidos — tocar para apagar'; st.textContent = 'Prendidos: te aviso al teléfono cuando alguien toque.'; }
+  else if (PUSH_STATE === 'denied') { btn.textContent = '🔔 Avisarme cuando alguien toque'; st.textContent = 'Las notificaciones están bloqueadas. Actívalas en los ajustes del teléfono: Ajustes → Apps → Lady Spice → Notificaciones, y vuelve a tocar el botón.'; }
+  else if (PUSH_STATE === 'unsupported') { btn.textContent = '🔔 Avisarme cuando alguien toque'; st.textContent = 'Este teléfono o navegador no permite avisos de la app.'; }
+  else if (PUSH_STATE === 'nolive') { btn.textContent = '🔔 Avisarme cuando alguien toque'; st.textContent = 'Los avisos solo funcionan con la app en línea (lady-spice.fadehost.app), no en esta copia local.'; }
+  else if (PUSH_STATE === 'noserver') { btn.textContent = '🔔 Avisarme cuando alguien toque'; st.textContent = 'Los avisos todavía no están listos en el servidor — falta poner la clave en Render.'; }
+  else { btn.textContent = '🔔 Avisarme cuando alguien toque'; st.textContent = 'Avisos apagados.'; }
+}
+async function checkPushState() {
+  // Runs once, when the owner is inside — only reads the current state,
+  // never asks for permission by itself.
+  if (PUSH_CHECKED) return;
+  PUSH_CHECKED = true;
+  if (MODE !== 'server') { PUSH_STATE = 'nolive'; renderPushSettings(); return; }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { PUSH_STATE = 'unsupported'; renderPushSettings(); return; }
+  if (Notification.permission === 'denied') { PUSH_STATE = 'denied'; renderPushSettings(); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const sub = await reg.pushManager.getSubscription();
+    PUSH_STATE = sub ? 'on' : 'off';
+  } catch (e) { PUSH_STATE = 'off'; }
+  renderPushSettings();
+}
+async function togglePush() {
+  if (MODE !== 'server') { PUSH_STATE = 'nolive'; renderPushSettings(); return; }
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) { PUSH_STATE = 'unsupported'; renderPushSettings(); return; }
+  const st = $('pushStatus');
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    const existing = await reg.pushManager.getSubscription();
+    if (existing) {
+      // Turn off: remove it from the phone AND from the server.
+      await existing.unsubscribe();
+      try { await api('/api/push/unsubscribe', { token: TOKEN, endpoint: existing.endpoint }); } catch (e) {}
+      PUSH_STATE = 'off'; renderPushSettings(); return;
+    }
+    // Turn on: ask permission first — only now, on her tap.
+    const perm = await Notification.requestPermission();
+    if (perm === 'denied') { PUSH_STATE = 'denied'; renderPushSettings(); return; }
+    if (perm !== 'granted') { if (st) st.textContent = 'No se prendió el aviso — toca el botón de nuevo y acepta cuando te pregunte.'; return; }
+    const keyRes = await api('/api/push/vapid-public-key');
+    if (!keyRes.ok || !keyRes.enabled || !keyRes.publicKey) { PUSH_STATE = 'noserver'; renderPushSettings(); return; }
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(keyRes.publicKey) });
+    const r = await api('/api/push/subscribe', { token: TOKEN, subscription: sub.toJSON() });
+    if (!r.ok) { try { await sub.unsubscribe(); } catch (e) {} PUSH_STATE = 'off'; if (st) st.textContent = 'No se pudo guardar el aviso: ' + (r.error || 'inténtalo de nuevo.'); return; }
+    PUSH_STATE = 'on'; renderPushSettings();
+  } catch (e) {
+    if (st) st.textContent = 'No se pudo prender el aviso: ' + (e && e.message ? e.message : 'inténtalo de nuevo.');
+  }
+}
 function renderPhrase(st){
   const box=$('phraseBox'); if(!box) return;
   const txt = st.dailyPhrase && st.dailyPhrase.text ? st.dailyPhrase.text : '';
@@ -2555,9 +2741,10 @@ async function scanFile(ev){
 })();
 
 // ----- Install as a phone app (PWA, free, no app store) -----
-// The service worker only caches static files (icons, images, audio). Live
-// data — /api/* and uploads — always goes to the network, so chat, approvals,
-// music and battles keep working live.
+// The service worker caches static files (icons, images, audio) and shows
+// the owner's knock alerts as phone notifications. Live data — /api/* and
+// uploads — always goes to the network, so chat, approvals, music and
+// battles keep working live.
 if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); }); }
 let INSTALL_EVT = null;
 window.addEventListener('beforeinstallprompt', e => {
