@@ -221,7 +221,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
 .welcome b{font-size:17px;display:block;color:#fff}
 .welcome span{font-size:14px;font-style:italic}
 /* tabbed layout: one section at a time — chat on its own tab, never everything together */
-/* guest lockdown: guests see Chat + Call/Battle + People, and the read-only Now playing bar. Owner-only parts hide for guests. */
+/* guest lockdown: guests see Chat + Call/Battle + Juegos + People, and the read-only Now playing bar. Owner-only parts hide for guests. */
 #main.guest .ownerOnly{display:none!important}
 /* guest-only parts (the private-call button) hide for the owner */
 .guestOnly{display:none!important}
@@ -272,14 +272,48 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
 .tile.sel{border-color:var(--gold);box-shadow:0 0 0 3px #f5d67a}
 .tileName{position:absolute;top:0;left:0;right:0;z-index:2;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:700;padding:4px 8px;text-align:center}
 .tile video{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#000}
+.liveTile{border-color:#b00020}
+.liveDot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#ff2d2d;margin-right:4px;animation:liveBlink 1.2s infinite}
+@keyframes liveBlink{0%,100%{opacity:1}50%{opacity:.25}}
 .fxEmoji.inTile{animation:floatUpTile 2.8s ease-out forwards}
 @keyframes floatUpTile{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:1}100%{transform:translateY(-140px) scale(1.2);opacity:0}}
+/* Juegos: two free games everyone can play — alone, or versus a companion.
+   Solo runs on your own phone; versus syncs through the server. The music
+   keeps playing while you play — the games never touch the DJ player. */
+.gameCard{border:1px solid #ead9b8;border-radius:14px;padding:12px;margin:10px 0;background:#fff}
+.gameCard h3{margin:0 0 4px}
+.gameScore{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#fff3cd;border:1px solid #e8b64c;border-radius:12px;padding:8px 12px;margin:8px 0;font-weight:700;flex-wrap:wrap}
+#missField{position:relative;height:300px;border:2px dashed #e8b64c;border-radius:14px;background:#fffaf3;overflow:hidden;margin:8px 0;touch-action:manipulation}
+.chiliSpot{position:absolute;font-size:44px;line-height:1;background:none;border:0;padding:4px;cursor:pointer;animation:chiliPop .25s ease-out}
+@keyframes chiliPop{0%{transform:scale(.4)}70%{transform:scale(1.2)}100%{transform:scale(1)}}
+.memGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.memCard{aspect-ratio:3/4;border-radius:10px;border:2px solid #e8b64c;background:linear-gradient(135deg,#4a0e18,#7a1f2b);color:#f5d67a;font-size:30px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.memCard.open{background:#fff;color:#2b1a12;cursor:default}
+.memCard.done{background:#fff3cd;border-color:#c98a2e;cursor:default}
+.memCard.mine{box-shadow:0 0 0 2px #f5d67a}
+/* torta al perdedor: a big cake splat over the whole screen, only on the
+   loser's phone — like a reaction sent to one person. Versus only, never
+   in solo (solo has no loser). The cake never blocks the app: only its
+   button takes taps, the rest lets touches through. */
+#cakeLayer{position:fixed;inset:0;z-index:200;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px}
+#cakeLayer .cakeBig{font-size:min(38vw,240px);line-height:1;animation:cakeSplat .5s ease-out}
+@keyframes cakeSplat{0%{transform:translateY(-70vh) rotate(-18deg) scale(.6)}70%{transform:translateY(0) rotate(6deg) scale(1.15)}100%{transform:translateY(0) rotate(0) scale(1)}}
+#cakeLayer .cakeMsg{background:rgba(74,14,24,.92);color:#f5d67a;border:2px solid #e8b64c;border-radius:14px;padding:12px 16px;font-weight:700}
+#cakeLayer .btn{pointer-events:auto}
 </style>
 <script src="assets/qrcode.js"></script>
 </head>
 <body>
 <div class="wrap" id="app">
   <div id="fxLayer" class="fxLayer"></div>
+  <!-- Torta al perdedor: only the loser of a versus game sees it — a big cake
+       splat over her whole screen, with a fun sound. Versus only. -->
+  <div id="cakeLayer" class="hidden">
+    <div class="cakeBig">🎂</div>
+    <div class="cakeMsg">¡TORTAZO! 🎂<br><span class="small" style="font-weight:400">Perdiste el juego — ¡te tocó la torta!</span></div>
+    <div style="height:10px"></div>
+    <button class="btn gold" onclick="hideCake()">😂 ¡Qué risa! Quitar la torta</button>
+  </div>
   <!-- GATE -->
   <div id="gate">
     <img class="logo" src="assets/gold-chili-3d-ornate.png" alt="Lady Spice — golden chili with flame">
@@ -336,6 +370,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       <button data-tab="call" onclick="showTab('call')">📞 Call / Battle</button>
       <button id="callLadyBtn" class="guestOnly" onclick="showCallChoice()">📞 Llamar a Lady Spice</button>
       <button data-tab="people" onclick="showTab('people')">👥 People</button>
+      <button data-tab="games" onclick="showTab('games')">🎮 Juegos</button>
       <button data-tab="music" class="ownerOnly" onclick="showTab('music')">🎵 DJ Music</button>
       <button data-tab="invite" class="ownerOnly" onclick="showTab('invite')">📩 Invite</button>
       <button data-tab="privados" id="privTab" class="ownerOnly" onclick="showTab('privados')">💌 Privados <span id="privBadge" class="hidden" style="background:#b00020;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px">0</span></button>
@@ -360,6 +395,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
         </div>
       </div>
       <div id="phraseBox" class="hidden"></div>
+      <div id="liveBanner" class="hidden" style="margin:8px 0;padding:10px 12px;background:#b00020;color:#fff;border-radius:12px;font-weight:700;cursor:pointer" onclick="showTab('call')">🔴 EN VIVO — Lady Spice está en vivo · <span style="text-decoration:underline">Ver en vivo</span></div>
       <div id="incomingCallBox" class="hidden"></div>
       <div id="messages"></div>
       <div id="battlePicker" class="hidden" style="padding:0 10px 8px"><div class="small" style="margin:6px 0">Invite someone to a video battle:</div><div id="battlePickerList" class="row"></div></div>
@@ -490,6 +526,26 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       <p class="small">Every guest must be approved by the owner every time they enter — even if they were in before. The chat stays open when the owner leaves.</p>
     </section>
 
+    <section id="tab-games" class="hidden">
+      <h2>🎮 Juegos</h2>
+      <p class="small">Juega sola o con una compañera — sin hablar, sin cámara, sin batalla. La música sigue sonando mientras juegas. ¡Gratis!</p>
+      <div id="gameInviteBox"></div>
+      <div id="gamePicker" class="hidden" style="padding:0 0 8px"><div class="small" style="margin:6px 0">¿Con quién quieres jugar?</div><div id="gamePickerList" class="row"></div></div>
+      <div id="gameHome">
+        <div class="gameCard">
+          <h3>🌶️ Misiones con el muñequito</h3>
+          <p class="small">El muñequito 🌶️ recoge chilis — toca los chilis que aparecen y junta todos los que puedas en 45 segundos. En versus, gana la que más chilis recoja.</p>
+          <div class="row"><button class="btn gold" onclick="startMissionsSolo()">Jugar sola</button><button class="btn gold" onclick="openGamePicker('misiones')">Jugar con una compañera</button></div>
+        </div>
+        <div class="gameCard">
+          <h3>🃏 Memoria</h3>
+          <p class="small">Encuentra las parejas de Lady Spice — voltea las cartas y junta las 8 parejas. En versus juegan por turnos, y gana la que más parejas junte.</p>
+          <div class="row"><button class="btn gold" onclick="startMemorySolo()">Jugar sola</button><button class="btn gold" onclick="openGamePicker('memoria')">Jugar con una compañera</button></div>
+        </div>
+      </div>
+      <div id="gameArea" class="hidden"></div>
+    </section>
+
     <section id="tab-music" class="hidden">
       <h2 class="ownerOnly">🎵 DJ box — saved playlist</h2>
       <p class="small ownerOnly">Songs stay saved here. They play one after another, and when the list ends it starts again from the top — the whole list repeats, it never stops. Folders just help you find a song fast. Only you see this list and control it — guests only hear the music.</p>
@@ -517,6 +573,17 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
     </section>
 
     <section id="tab-call" class="hidden">
+      <div class="ownerOnly" id="liveOwnerBox" style="margin-bottom:8px">
+        <div class="row" style="margin-top:4px"><button class="btn gold" id="liveBtn" style="margin:0" onclick="toggleLive()">📹 En vivo</button></div>
+        <p class="small" id="liveStatus">Sal en vivo solo tú — tus invitadas te ven y te escuchan.</p>
+      </div>
+      <div id="liveBox" class="hidden" style="margin:8px 0">
+        <div class="tile liveTile">
+          <div class="tileName"><span class="liveDot"></span>🔴 EN VIVO · Lady Spice</div>
+          <video id="liveVideo" autoplay playsinline style="width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#000"></video>
+        </div>
+        <p class="small" id="liveViewers"></p>
+      </div>
       <div id="privCallNotice" class="hidden warn"></div>
       <div id="privCallBox"></div>
       <h2>⚔️ Video battle</h2>
@@ -593,6 +660,11 @@ let MUSIC_HOLD_UNTIL = 0, AUTO_STARTED = false;
 let SELECTED_TARGET = null;
 // video battles: one connection per other participant (mesh, up to 8 people)
 let BATTLE_PCS = {}, BATTLE_PENDING_OFFERS = {}, LAST_SIG_BATTLE = 0, BATTLE_POLLING = false, BATTLE_STREAM_TRIED = false;
+// En vivo: the owner broadcasts herself (video + voice) to every guest
+// inside. One RTCPeerConnection per guest (same one-to-many pattern as the
+// host mic). Guests only watch — they never publish a camera or a mic.
+let LIVE_PCS = {}, LIVE_STREAM = null, LIVE_ON = false, LIVE_ID = null, LIVE_IN_PC = null;
+let LAST_SIG_LIVE = 0, LIVE_POLLING = false, LIVE_WATCHING = false;
 
 function ageOf(dob){ const d=new Date(dob), n=new Date(); if(isNaN(d)) return -1; let a=n.getFullYear()-d.getFullYear(); const m=n.getMonth()-d.getMonth(); if(m<0||(m===0&&n.getDate()<d.getDate())) a--; return a; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -613,7 +685,7 @@ function defaultFolders(){ return [
 ]; }
 function localInit(){
   let d = localLoad();
-  if(!d){ d = { owner:null, inviteCode:null, sessions:[], chats:[{id:'main',name:'Main Chat',createdAt:Date.now()}], messages:[], playlist:[], folders:defaultFolders(), dj:{currentSongId:null,playing:false}, inbox:[], inboxFolders:[], privates:[], calls:[], battleInvites:[], battle:null, chatBg:{url:null,updatedAt:0}, dailyPhrase:{text:'',updatedAt:0}, effect:'chili', tabOrder:null, guestSeePeople:true, guestSeeNowPlaying:true, lights:{on:true,color:'multi',speed:'medio'} }; localSave(d); }
+  if(!d){ d = { owner:null, inviteCode:null, sessions:[], chats:[{id:'main',name:'Main Chat',createdAt:Date.now()}], messages:[], playlist:[], folders:defaultFolders(), dj:{currentSongId:null,playing:false}, inbox:[], inboxFolders:[], privates:[], calls:[], battleInvites:[], battle:null, live:null, gameInvites:[], games:[], chatBg:{url:null,updatedAt:0}, dailyPhrase:{text:'',updatedAt:0}, effect:'chili', tabOrder:null, guestSeePeople:true, guestSeeNowPlaying:true, lights:{on:true,color:'multi',speed:'medio'} }; localSave(d); }
   // migration: old local data has no folders, and old songs have no folderId —
   // existing songs move into "General" automatically, nothing is lost
   let changed=false;
@@ -822,12 +894,17 @@ function openMain(){
   startPolling(); showTab('chat'); if(ME && ME.isOwner) drawQR();
   if(MODE==='server'){ LAST_SIG_GUEST_HOST = Date.now(); pollHostOffers(); }
 }
-function leaveApp(){ const wasOwner=!!(ME&&ME.isOwner); TOKEN=null; ME=null; if(wasOwner){ localStorage.setItem('ls-left','1'); } else { localStorage.removeItem('ls-token'); } clearInterval(POLL); location.reload(); }
+// If she closes the app while live, tell the server at once — otherwise
+// the guests would keep a stuck live tile until the server notices her silence.
+window.addEventListener('beforeunload', ()=>{ if(LIVE_ON) endLiveBeacon(); });
+function leaveApp(){
+  if(LIVE_ON){ endLiveBeacon(); endLiveLocal(); } // end the live now — the reload would cut off a normal request, and the tile must not stay stuck
+  const wasOwner=!!(ME&&ME.isOwner); TOKEN=null; ME=null; if(wasOwner){ localStorage.setItem('ls-left','1'); } else { localStorage.removeItem('ls-token'); } clearInterval(POLL); location.reload(); }
 function showTab(t){
-  // one section at a time — guests see Chat + Call/Battle (+ People if the owner lets them); anything else sends them back to the chat
-  if(!(ME && ME.isOwner) && t!=='chat' && t!=='call' && !(t==='people' && GUEST_SEE.people)) t='chat';
+  // one section at a time — guests see Chat + Call/Battle + Juegos (+ People if the owner lets them); anything else sends them back to the chat
+  if(!(ME && ME.isOwner) && t!=='chat' && t!=='call' && t!=='games' && !(t==='people' && GUEST_SEE.people)) t='chat';
   CUR_TAB=t;
-  ['chat','people','music','call','invite','inbox','privados','season','ajustes'].forEach(x=>{ $('tab-'+x).classList.toggle('hidden', x!==t); });
+  ['chat','people','music','call','invite','inbox','privados','season','ajustes','games'].forEach(x=>{ $('tab-'+x).classList.toggle('hidden', x!==t); });
   placeReactPanel(t); // the one Caritas box lives in the tab you are looking at
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.tab===t));
   updateLights(); // disco lights only in the chat view, only while music plays
@@ -848,7 +925,7 @@ async function refresh(){
     STATE=r; ME=r.me; renderState(r); return;
   }
   const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN); if(!s) return; ME=s;
-  STATE={ me:s, inviteCode: s.isOwner? d.inviteCode: undefined, chats:d.chats, messages:d.messages, people:d.sessions.filter(x=>x.status==='approved'), knocking: s.isOwner? d.sessions.filter(x=>x.status==='pending'): [], declined: s.isOwner? d.sessions.filter(x=>x.status==='declined'): [], playlist:d.playlist, dj:d.dj, folders: s.isOwner? (d.folders||[]) : [], inbox: s.isOwner? [...d.inbox].reverse(): [], inboxFolders: s.isOwner? (d.inboxFolders||[]) : [], privates: s.isOwner? [...(d.privates||[])].reverse(): [], calls:d.calls, reactions:(d.reactions||[]).filter(x=>x.createdAt>Date.now()-10000), battle:d.battle||null, battleInvites:(d.battleInvites||[]).filter(x=>x.to===s.id||x.from===s.id), chatBg: d.chatBg ? d.chatBg.url : null, dailyPhrase:d.dailyPhrase||{text:''}, effect:d.effect||'chili', tabOrder:d.tabOrder||null, guestSeePeople:d.guestSeePeople!==false, guestSeeNowPlaying:d.guestSeeNowPlaying!==false, lights:d.lights||{on:true,color:'multi',speed:'medio'} };
+  STATE={ me:s, inviteCode: s.isOwner? d.inviteCode: undefined, chats:d.chats, messages:d.messages, people:d.sessions.filter(x=>x.status==='approved'), knocking: s.isOwner? d.sessions.filter(x=>x.status==='pending'): [], declined: s.isOwner? d.sessions.filter(x=>x.status==='declined'): [], playlist:d.playlist, dj:d.dj, folders: s.isOwner? (d.folders||[]) : [], inbox: s.isOwner? [...d.inbox].reverse(): [], inboxFolders: s.isOwner? (d.inboxFolders||[]) : [], privates: s.isOwner? [...(d.privates||[])].reverse(): [], calls:d.calls, reactions:(d.reactions||[]).filter(x=>x.createdAt>Date.now()-10000), battle:d.battle||null, live:d.live||null, battleInvites:(d.battleInvites||[]).filter(x=>x.to===s.id||x.from===s.id), gameInvites:(d.gameInvites||[]).filter(x=>x.to===s.id||x.from===s.id), games:(d.games||[]).filter(g=>g.players.some(p=>p.id===s.id)), chatBg: d.chatBg ? d.chatBg.url : null, dailyPhrase:d.dailyPhrase||{text:''}, effect:d.effect||'chili', tabOrder:d.tabOrder||null, guestSeePeople:d.guestSeePeople!==false, guestSeeNowPlaying:d.guestSeeNowPlaying!==false, lights:d.lights||{on:true,color:'multi',speed:'medio'} };
   renderState(STATE);
 }
 function renderState(st){
@@ -941,6 +1018,10 @@ function renderState(st){
   // battle invites + live battle
   renderBattleInvites(st);
   syncBattle(st.battle || null);
+  // En vivo — the owner's live broadcast (guests watch, only she publishes)
+  syncLive(st.live || null);
+  // Juegos — invites, versus games and the torta (solo games are local only)
+  syncGames(st);
   // private 1:1 call (guest → owner only) + the guest's call button label
   const clb=$('callLadyBtn');
   if(clb && ME && !ME.isOwner) clb.textContent = (ME.lang==='en' ? '📞 Call Lady Spice' : '📞 Llamar a Lady Spice');
@@ -2157,7 +2238,7 @@ async function pollBattleSignals(){
     if(MODE==='server'){
       const r=await api('/api/signal?token='+encodeURIComponent(TOKEN)+'&since='+LAST_SIG_BATTLE);
       if(r.ok){ for(const s of r.signals){ LAST_SIG_BATTLE=Math.max(LAST_SIG_BATTLE,s.createdAt);
-        if(!s.data || s.data.hostMic || s.data.privCall) continue; // owner's voice-only mic and private calls have their own connections
+        if(!s.data || s.data.hostMic || s.data.privCall || s.data.live) continue; // owner's voice-only mic, private calls and En vivo have their own connections
         if(s.from===(ME&&ME.id)) continue;
         if(s.type==='offer'){
           if(!BATTLE_PCS[s.from]){
@@ -2232,6 +2313,381 @@ function renderBattleInvites(st){
   if(live) html+='<div class="warn">⚔️ A battle is live — <button class="btn small gold" onclick="joinBattle()">Join the battle</button></div>';
   box.innerHTML=html;
 }
+// ----- Juegos: two free games — solo on your own phone, or versus a companion.
+// Solo runs entirely on your phone (no server round-trip). Versus syncs
+// through the server: invites reuse the battle-invite pattern, and the live
+// score / shared board travel in /api/state (3s poll). The loser of a
+// versus game gets a big cake splat on her screen (the torta) — versus
+// only, never in solo, because solo has no loser. The games never touch
+// the DJ player: the music keeps playing while you play.
+const MEMO_EMOJIS = ['🌶️','🎶','🎤','👑','💃','🎉','🍒','⭐'];
+const MISSIONS_SECONDS = 45;
+let SOLO = null;       // solo game in progress {game:'misiones'|'memoria', ...}
+let VS = null;         // versus game from the last server poll (or a fresh accept)
+let VS_PICK = null;    // which game the invite picker is for ('misiones'|'memoria')
+let VS_DISMISSED = {}; // finished gameId -> true (tapped "Volver a los juegos")
+let CAKE_SHOWN = {};   // finished gameId -> true (torta shown once; the 3s poll must not re-show it)
+let PLAY = null;       // live misiones session {mode:'solo'|'vs', gameId, score, startedAt, left}
+let MISS_TIMER = null, MISS_SPAWN = null;
+let GAME_SIG = '';     // signature of the last rendered versus game (polls only rebuild on change)
+
+function gameName(g){ return g==='memoria' ? 'Memoria' : 'Misiones con el muñequito'; }
+function gamePName(p){ return (p && p.isOwner) ? 'Lady Spice' : ((p && p.name) || 'Alguien'); }
+function gameOtherPlayers(){ return (STATE&&STATE.people?STATE.people:[]).filter(p=>p.id!==(ME&&ME.id)); }
+function vsScore(g, pid){ if(!g) return 0; if(g.game==='misiones') return (g.scores && g.scores[pid]) || 0; return (g.pairs && g.pairs[pid]) || 0; }
+function myVsGame(){
+  const gs=(STATE&&STATE.games)||[];
+  const playing = gs.find(g=>g.status==='playing' && g.players.some(p=>p.id===(ME&&ME.id)));
+  if(playing) return playing;
+  const done = gs.filter(g=>g.status==='finished' && g.players.some(p=>p.id===(ME&&ME.id)) && !VS_DISMISSED[g.id]);
+  return done.sort((a,b)=>(b.finishedAt||0)-(a.finishedAt||0))[0] || null;
+}
+function currentVs(){
+  const g = myVsGame();
+  if(g) return g;
+  if(VS && !VS_DISMISSED[VS.id]) return VS;
+  return null;
+}
+function anyVsPlaying(){ const gs=(STATE&&STATE.games)||[]; return gs.some(g=>g.status==='playing' && g.players.some(p=>p.id===(ME&&ME.id))); }
+function vsGameSig(g){
+  if(!g) return '';
+  if(g.game==='memoria') return g.id+'|'+g.status+'|'+JSON.stringify(g.matched)+'|'+JSON.stringify(g.flipped)+'|'+g.turn+'|'+JSON.stringify(g.pairs)+'|'+(g.winnerId||'');
+  return g.id+'|'+g.status+'|'+(g.winnerId||'');
+}
+function shuffle(a){ const x=a.slice(); for(let i=x.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); const t=x[i]; x[i]=x[j]; x[j]=t; } return x; }
+function gameBlip(){
+  // short happy pop when you collect a chili — tiny WebAudio blip, no file
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext; if(!AC) return;
+    const ctx = new AC();
+    const t = ctx.currentTime;
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(880, t); o.frequency.exponentialRampToValueAtTime(1320, t+0.08);
+    o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t+0.01); g.gain.exponentialRampToValueAtTime(0.0001, t+0.12);
+    o.start(t); o.stop(t+0.14);
+  }catch(e){}
+}
+// ----- Versus invites (same pattern as battle invites) -----
+function openGamePicker(game){
+  if(SOLO || anyVsPlaying()){ alert('Ya estás jugando — sal del juego primero.'); return; }
+  VS_PICK = game;
+  const pk=$('gamePicker');
+  const list=$('gamePickerList');
+  const others=gameOtherPlayers();
+  list.innerHTML = others.length? others.map(p=>'<button class="btn small gold" onclick="sendGameInvite(\''+p.id+'\')">'+esc(p.isOwner?'Lady Spice':p.name)+'</button>').join('') : '<p class="small">Nadie más está dentro ahora — invita a alguien al chat primero.</p>';
+  pk.classList.remove('hidden');
+}
+async function sendGameInvite(peerId){
+  $('gamePicker').classList.add('hidden');
+  if(MODE!=='server'){ alert('Jugar con una compañera necesita la app en línea.'); return; }
+  const r=await api('/api/game/invite',{token:TOKEN,game:VS_PICK,to:peerId});
+  if(!r.ok){ alert(r.error||'No se pudo mandar la invitación.'); return; }
+  refresh();
+}
+async function respondGameInvite(inviteId, accept){
+  if(MODE!=='server'){ return; }
+  const r=await api('/api/game/respond',{token:TOKEN,inviteId,accept});
+  if(!r.ok){ alert(r.error||'No se pudo responder.'); return; }
+  if(accept && r.game){
+    if(SOLO){ stopMissTimers(); SOLO=null; PLAY=null; } // a versus game replaces the solo one
+    VS=r.game; GAME_SIG=vsGameSig(r.game);
+    if(r.game.game==='misiones') beginMissionsVs(r.game); else beginMemoryVs(r.game);
+  }
+  refresh();
+}
+function renderGameInvites(st){
+  const box=$('gameInviteBox'); if(!box) return;
+  const meId = ME && ME.id;
+  const mine=(st.gameInvites||[]).filter(x=>x.to===meId&&x.status==='pending');
+  const waiting=(st.gameInvites||[]).filter(x=>x.from===meId&&x.status==='pending');
+  const declined=(st.gameInvites||[]).filter(x=>x.from===meId&&x.status==='declined');
+  let html='';
+  mine.forEach(x=>{ html+='<div class="warn">🎮 <b>'+esc(x.fromOwner?'Lady Spice':x.fromName)+'</b> te invitó a jugar a <b>'+gameName(x.game)+'</b> <button class="btn small gold" onclick="respondGameInvite(\''+x.id+'\',true)">Aceptar</button> <button class="btn small ghost" onclick="respondGameInvite(\''+x.id+'\',false)">No quiero</button></div>'; });
+  waiting.forEach(x=>{ html+='<div class="warn">🎮 Esperando a <b>'+esc(x.toOwner?'Lady Spice':x.toName)+'</b> para jugar a '+gameName(x.game)+'…</div>'; });
+  declined.forEach(x=>{ html+='<div class="warn">'+esc(x.toOwner?'Lady Spice':x.toName)+' no quiso jugar a '+gameName(x.game)+'.</div>'; });
+  box.innerHTML=html;
+}
+// ----- Misiones con el muñequito (solo + versus share the chili field) -----
+function stopMissTimers(){ if(MISS_TIMER){ clearInterval(MISS_TIMER); MISS_TIMER=null; } if(MISS_SPAWN){ clearInterval(MISS_SPAWN); MISS_SPAWN=null; } }
+function missLeft(){
+  if(!PLAY) return 0;
+  if(PLAY.mode==='solo') return Math.max(0, PLAY.left);
+  return Math.max(0, MISSIONS_SECONDS - Math.floor((Date.now()-PLAY.startedAt)/1000));
+}
+function startMissionsSolo(){
+  if(SOLO || anyVsPlaying()){ alert('Ya estás jugando — sal del juego primero.'); return; }
+  stopMissTimers();
+  SOLO = {game:'misiones', done:null};
+  PLAY = {mode:'solo', gameId:null, score:0, startedAt:Date.now(), left:MISSIONS_SECONDS};
+  buildGameArea();
+  MISS_TIMER = setInterval(()=>{
+    if(!PLAY) return;
+    if(PLAY.mode==='solo') PLAY.left--;
+    const t=$('missTime'); if(t) t.textContent = missLeft()+'s';
+    if(missLeft()<=0){ endMissionsSolo(); }
+  }, 1000);
+  MISS_SPAWN = setInterval(()=>{ if(PLAY && missLeft()>0) spawnChili(); }, 900);
+  spawnChili();
+}
+function beginMissionsVs(game){
+  // versus: the timer comes from the server (both phones agree on it)
+  stopMissTimers();
+  PLAY = {mode:'vs', gameId:game.id, score:0, startedAt:game.startedAt};
+  buildGameArea();
+  MISS_TIMER = setInterval(()=>{
+    if(!PLAY) return;
+    const t=$('missTime'); if(t) t.textContent = missLeft()+'s';
+    if(missLeft()<=0){ stopMissTimers(); const m=$('missMsg'); if(m) m.textContent='¡Tiempo! Esperando el resultado…'; }
+  }, 1000);
+  MISS_SPAWN = setInterval(()=>{ if(PLAY && missLeft()>0) spawnChili(); }, 900);
+  spawnChili();
+}
+function spawnChili(){
+  const f=$('missField'); if(!f || !PLAY) return;
+  if(f.childElementCount>=3) return;
+  const b=document.createElement('button');
+  b.className='chiliSpot'; b.textContent='🌶️'; b.type='button';
+  b.style.left=(4+Math.random()*82)+'%'; b.style.top=(4+Math.random()*74)+'%';
+  b.onclick=()=>{ collectChili(b); };
+  f.appendChild(b);
+  setTimeout(()=>{ if(b.parentNode) b.remove(); }, 2200);
+}
+function collectChili(el){
+  if(!PLAY || missLeft()<=0) return;
+  PLAY.score++; if(el.parentNode) el.remove();
+  const s=$('missScore'); if(s) s.textContent='🌶️ '+PLAY.score;
+  const mine=document.querySelector('.vsScore[data-pid="'+(ME&&ME.id)+'"]'); if(mine) mine.textContent=PLAY.score;
+  gameBlip();
+  if(PLAY.mode==='vs') postGameScore();
+}
+async function postGameScore(){
+  if(!PLAY || PLAY.mode!=='vs') return;
+  try{ const r=await api('/api/game/score',{token:TOKEN,gameId:PLAY.gameId,score:PLAY.score}); if(r.ok && r.game) VS=r.game; }catch(e){}
+}
+function endMissionsSolo(){
+  stopMissTimers();
+  const n = PLAY ? PLAY.score : 0;
+  const msg = n>=25 ? '¡Qué rápida! ¡Eres una campeona del chili! 🌶️🔥' : n>=15 ? '¡Muy bien! ¡Buena cosecha de chilis! 🌶️' : n>=8 ? '¡Bien! Sigue practicando y juntas más 🌶️' : '¡Buen intento! La próxima juntas más 🌶️';
+  if(SOLO) SOLO.done = {score:n, msg};
+  PLAY = null;
+  buildGameArea();
+}
+function updateVsMissions(g){
+  document.querySelectorAll('.vsScore').forEach(el=>{ const pid=el.getAttribute('data-pid'); el.textContent = vsScore(g, pid); });
+  const t=$('missTime'); if(t) t.textContent = missLeft()+'s';
+}
+// ----- Memoria (solo + versus share the card grid; versus uses the server board) -----
+function startMemorySolo(){
+  if(SOLO || anyVsPlaying()){ alert('Ya estás jugando — sal del juego primero.'); return; }
+  SOLO = {game:'memoria', deck:shuffle(MEMO_EMOJIS.concat(MEMO_EMOJIS)), flipped:[], matched:{}, moves:0, pairs:0, startedAt:Date.now(), done:null};
+  buildGameArea();
+}
+function flipSoloCard(i){
+  const g=SOLO; if(!g || g.done || g.flipped.length>=2) return;
+  if(g.matched[i] || g.flipped.includes(i)) return;
+  g.flipped.push(i); buildGameArea();
+  if(g.flipped.length===2){
+    g.moves++;
+    const a=g.flipped[0], b=g.flipped[1];
+    if(g.deck[a]===g.deck[b]){
+      g.matched[a]=true; g.matched[b]=true; g.pairs++; g.flipped=[];
+      if(g.pairs===8){ const sec=Math.round((Date.now()-g.startedAt)/1000); g.done={pairs:8, moves:g.moves, sec}; }
+      setTimeout(buildGameArea, 350);
+    } else {
+      setTimeout(()=>{ if(SOLO===g){ g.flipped=[]; buildGameArea(); } }, 900);
+    }
+  }
+}
+function beginMemoryVs(game){ VS = game; buildGameArea(); }
+async function flipVsCard(i){
+  const g=VS; if(!g || g.status!=='playing') return;
+  if(g.turn!==(ME&&ME.id)) return;
+  if(g.matched[i] || (g.flipped||[]).includes(i) || (g.flipped||[]).length>=2) return;
+  try{
+    const r=await api('/api/game/flip',{token:TOKEN,gameId:g.id,index:i});
+    if(!r.ok){ alert(r.error||'No se pudo voltear.'); return; }
+    VS=r.game; GAME_SIG=vsGameSig(r.game); buildGameArea();
+  }catch(e){}
+}
+// ----- Leave / dismiss -----
+async function leaveGame(){
+  if(SOLO){ stopMissTimers(); SOLO=null; PLAY=null; buildGameArea(); return; }
+  const g=VS;
+  if(g && g.status==='playing'){
+    if(MODE==='server'){ try{ const r=await api('/api/game/leave',{token:TOKEN,gameId:g.id}); if(r.ok && r.game) VS=r.game; }catch(e){} }
+    stopMissTimers(); PLAY=null;
+  }
+  refresh();
+}
+function dismissGameResult(){
+  const g=VS; if(g) VS_DISMISSED[g.id]=true;
+  stopMissTimers(); SOLO=null; PLAY=null; VS=null; GAME_SIG='';
+  hideCake();
+  buildGameArea();
+}
+// ----- Render the games tab -----
+function missionsHtml(mode, g){
+  if(mode==='solo' && SOLO && SOLO.done){
+    return '<h3>🌶️ Misiones con el muñequito</h3>'
+      +'<div class="warn">🌶️ ¡Recogiste <b>'+SOLO.done.score+'</b> chilis en 45 segundos!<br>'+esc(SOLO.done.msg)+'</div>'
+      +'<div class="row"><button class="btn gold" onclick="startMissionsSolo()">Jugar otra vez</button><button class="btn small ghost" onclick="leaveGame()">Volver a los juegos</button></div>';
+  }
+  let scoreBar='';
+  if(mode==='vs' && g){
+    scoreBar='<div class="gameScore">';
+    g.players.forEach(p=>{ scoreBar+='<span>'+esc(gamePName(p))+' 🌶️ <b class="vsScore" data-pid="'+p.id+'">'+vsScore(g,p.id)+'</b></span>'; });
+    scoreBar+='<span>⏱️ <b id="missTime">'+missLeft()+'s</b></span></div>';
+  } else {
+    scoreBar='<div class="gameScore"><span>🌶️ <b id="missScore">0</b></span><span>⏱️ <b id="missTime">45s</b></span><span>¡Toca los chilis!</span></div>';
+  }
+  return '<h3>🌶️ Misiones con el muñequito</h3>'
+    + scoreBar
+    + '<div id="missField"></div>'
+    + '<p class="small" id="missMsg">'+(mode==='vs' ? '¡Recoge chilis! Gana la que más junte en 45 segundos.' : '¡Recoge chilis! Tienes 45 segundos.')+'</p>'
+    + '<div class="row"><button class="btn small ghost" onclick="leaveGame()">Salir del juego'+(mode==='vs'?' (pierdes)':'')+'</button></div>';
+}
+function memorySoloHtml(){
+  const g=SOLO;
+  let h='<h3>🃏 Memoria — sola</h3>';
+  h+='<div class="gameScore"><span>👯 Parejas: <b>'+g.pairs+'/8</b></span><span>🔁 Movimientos: <b>'+g.moves+'</b></span></div>';
+  h+='<div class="memGrid">';
+  g.deck.forEach((e,i)=>{
+    const open = g.matched[i] || g.flipped.includes(i);
+    h+='<button type="button" class="memCard'+(open?' open':'')+(g.matched[i]?' done':'')+'" onclick="flipSoloCard('+i+')">'+(open?e:'🃏')+'</button>';
+  });
+  h+='</div>';
+  if(g.done) h+='<div class="warn">🎉 ¡Encontraste las 8 parejas en '+g.done.moves+' movimientos y '+g.done.sec+' segundos!</div><div class="row"><button class="btn gold" onclick="startMemorySolo()">Jugar otra vez</button><button class="btn small ghost" onclick="leaveGame()">Volver a los juegos</button></div>';
+  else h+='<div class="row"><button class="btn small ghost" onclick="leaveGame()">Salir del juego</button></div>';
+  return h;
+}
+function memoryVsHtml(g){
+  const me=ME&&ME.id;
+  const myTurn = g.turn===me;
+  const turnP = g.players.find(p=>p.id===g.turn) || {};
+  let h='<h3>🃏 Memoria — versus</h3>';
+  h+='<div class="gameScore">';
+  g.players.forEach(p=>{ h+='<span>'+esc(gamePName(p))+' 👯 <b class="vsScore" data-pid="'+p.id+'">'+vsScore(g,p.id)+'</b></span>'; });
+  h+='</div>';
+  h+='<p class="small">'+(myTurn ? '✋ <b>Tu turno</b> — voltea una carta.' : '⏳ Turno de <b>'+esc(gamePName(turnP))+'</b> — mira bien las cartas.')+'</p>';
+  h+='<div class="memGrid">';
+  const showFlipped = (g.flipped||[]).length===2 && g.flipBackAt && Date.now()>g.flipBackAt ? [] : (g.flipped||[]);
+  g.board.forEach((e,i)=>{
+    const open = !!g.matched[i] || showFlipped.includes(i);
+    const who = g.matched[i];
+    h+='<button type="button" class="memCard'+(open?' open':'')+(who?' done':'')+(who===me?' mine':'')+'" onclick="flipVsCard('+i+')"'+(open||!myTurn?' disabled':'')+'>'+(open?e:'🃏')+'</button>';
+  });
+  h+='</div>';
+  h+='<p class="small">Las parejas con el borde dorado son las que juntaste tú.</p>';
+  h+='<div class="row"><button class="btn small ghost" onclick="leaveGame()">Salir del juego (pierdes)</button></div>';
+  return h;
+}
+function gameResultHtml(g){
+  const me=ME&&ME.id;
+  const a=g.players[0], b=g.players[1];
+  const sa=vsScore(g,a.id), sb=vsScore(g,b.id);
+  let h='<h3>🎮 '+gameName(g.game)+' — resultado</h3>';
+  h+='<div class="gameScore"><span>'+esc(gamePName(a))+' <b>'+sa+'</b></span><span>·</span><span>'+esc(gamePName(b))+' <b>'+sb+'</b></span></div>';
+  if(g.draw){
+    h+='<div class="warn">🤝 ¡Empate! Las dos jugaron igual de bien — nadie se lleva la torta esta vez.</div>';
+  } else if(g.winnerId===me){
+    const loser = g.players.find(p=>p.id===g.loserId);
+    h+='<div class="warn">🏆 <b>¡Ganaste!</b> '+(g.game==='misiones'?'Juntaste más chilis':'Juntaste más parejas')+' — ¡a '+esc(gamePName(loser))+' le cayó la torta! 🎂😂</div>';
+  } else {
+    h+='<div class="warn">💔 Perdiste… ¡pero qué risa! Te tocó la torta 🎂 — la próxima ganas tú.</div>';
+  }
+  h+='<div class="row"><button class="btn gold" onclick="dismissGameResult()">Volver a los juegos</button></div>';
+  return h;
+}
+function buildGameArea(){
+  const home=$('gameHome'), area=$('gameArea');
+  if(!home || !area) return;
+  if(SOLO){
+    home.classList.add('hidden'); area.classList.remove('hidden');
+    if(SOLO.game==='misiones') area.innerHTML = missionsHtml('solo');
+    else area.innerHTML = memorySoloHtml();
+    return;
+  }
+  const g = currentVs();
+  if(!g){ home.classList.remove('hidden'); area.classList.add('hidden'); area.innerHTML=''; VS=null; return; }
+  VS = g;
+  home.classList.add('hidden'); area.classList.remove('hidden');
+  if(g.status==='finished'){ area.innerHTML = gameResultHtml(g); return; }
+  if(g.game==='misiones') area.innerHTML = missionsHtml('vs', g);
+  else area.innerHTML = memoryVsHtml(g);
+}
+// ----- Torta al perdedor: big cake splat on the loser's whole screen -----
+// Like a reaction sent to one person: the finished game names the loser,
+// and only her phone shows it. Versus only — solo has no loser.
+function cakeSeen(id){
+  if(CAKE_SHOWN[id]) return true;
+  try{ if(localStorage.getItem('ls-cake-'+id)) return true; }catch(e){}
+  return false;
+}
+function markCakeSeen(id){
+  CAKE_SHOWN[id]=true;
+  try{ localStorage.setItem('ls-cake-'+id, '1'); }catch(e){}
+}
+function showCake(g){
+  const layer=$('cakeLayer'); if(!layer) return;
+  layer.classList.remove('hidden');
+  cakeSound();
+  // the cake stays until she taps the button — it never blocks the app (only the button takes taps)
+}
+function hideCake(){ const layer=$('cakeLayer'); if(layer) layer.classList.add('hidden'); }
+function cakeSound(){
+  // a playful splat + a cheerful voice, same style as the reaction sounds
+  try{
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if(AC){
+      const ctx = new AC();
+      const t0 = ctx.currentTime;
+      const dur=0.25, buf=ctx.createBuffer(1, ctx.sampleRate*dur, ctx.sampleRate);
+      const ch=buf.getChannelData(0);
+      for(let j=0;j<ch.length;j++) ch[j]=(Math.random()*2-1)*(1-j/ch.length);
+      const src=ctx.createBufferSource(); src.buffer=buf;
+      const g=ctx.createGain(); g.gain.value=0.6;
+      src.connect(g); g.connect(ctx.destination); src.start(t0);
+      const o=ctx.createOscillator(), g2=ctx.createGain();
+      o.type='sine'; o.frequency.setValueAtTime(900, t0+0.05); o.frequency.exponentialRampToValueAtTime(220, t0+0.55);
+      o.connect(g2); g2.connect(ctx.destination);
+      g2.gain.setValueAtTime(0.0001, t0+0.05); g2.gain.exponentialRampToValueAtTime(0.25, t0+0.1); g2.gain.exponentialRampToValueAtTime(0.0001, t0+0.6);
+      o.start(t0+0.05); o.stop(t0+0.65);
+    }
+    const u=new SpeechSynthesisUtterance('¡Te cayó la torta!');
+    u.lang='es-MX'; u.rate=1.0; u.pitch=1.2;
+    const voices=window.speechSynthesis.getVoices()||[];
+    const esVoices=voices.filter(v=>(v.lang||'').toLowerCase().indexOf('es')===0);
+    const es=esVoices.find(v=>/female|femenina|mujer|paulina|luc[ií]a|m[oó]nica|sabina|helena|laura|carmen|google espa[nñ]ol/i.test(v.name))||esVoices[0];
+    if(es) u.voice=es;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+// ----- Sync with the server (runs on the 3s poll) -----
+function syncGames(st){
+  renderGameInvites(st);
+  const g = myVsGame();
+  if(!g){
+    if(VS){ VS=null; GAME_SIG=''; if(!SOLO) buildGameArea(); }
+    return;
+  }
+  if(g.status==='finished'){
+    VS=g;
+    const sig=vsGameSig(g);
+    if(sig!==GAME_SIG){ GAME_SIG=sig; stopMissTimers(); PLAY=null; buildGameArea(); }
+    if(g.loserId===(ME&&ME.id) && !cakeSeen(g.id)){ markCakeSeen(g.id); showCake(g); }
+    return;
+  }
+  // playing
+  VS=g;
+  if(g.game==='misiones'){
+    if(!PLAY || PLAY.gameId!==g.id){ beginMissionsVs(g); GAME_SIG=vsGameSig(g); }
+    else updateVsMissions(g);
+  } else {
+    const sig=vsGameSig(g);
+    if(sig!==GAME_SIG){ GAME_SIG=sig; buildGameArea(); }
+  }
+}
 // ----- Owner host mic: talk during a battle, voice only, camera off -----
 function showMicStatus(t){ const s=$('hostMicStatus'); if(!s) return; s.textContent=t; s.classList.remove('hidden'); }
 async function toggleHostMic(){ stopChilis(); if(HOST_MIC_ON) endHostMic(); else startHostMic(); }
@@ -2303,6 +2759,169 @@ async function pollHostOffers(){
     else if(s.type==='ice' && HOST_IN_PC){ try{ await HOST_IN_PC.addIceCandidate(new RTCIceCandidate(s.data.candidate)); }catch(e){} }
   } }
   setTimeout(pollHostOffers, 2000);
+}
+// ----- En vivo: the owner goes live, guests watch -----
+// One RTCPeerConnection per guest (same one-to-many pattern as the host
+// mic), but with video + voice. Guests only receive — they never publish
+// a camera or a mic. The live itself (who is live, since when) lives on
+// the server, so a guest who comes in late sees it and connects, and so
+// it ends for everyone at once. Signalling reuses /api/signal with
+// data.live:true — the battle, host-mic and private-call pollers ignore
+// live signals, and the live pollers ignore theirs.
+function liveBlockedReason(){
+  const battleLive = !!(STATE && STATE.battle && STATE.battle.participants && STATE.battle.participants.length >= 2);
+  if(battleLive) return 'Hay una batalla en vivo — termínala primero para salir en vivo.';
+  if(STATE && STATE.privateCall) return 'Hay una llamada privada — cuelga primero para salir en vivo.';
+  if(HOST_MIC_ON) return 'Apaga el micrófono 🎙️ primero para salir en vivo.';
+  return null;
+}
+async function toggleLive(){ if(LIVE_ON) endLive(); else startLive(); }
+async function startLive(){
+  if(!ME || !ME.isOwner){ alert('Solo Lady Spice puede salir en vivo.'); return; }
+  if(MODE!=='server'){ $('liveStatus').textContent='En vivo necesita el servidor en vivo.'; return; }
+  const blocked = liveBlockedReason();
+  if(blocked){ $('liveStatus').textContent=blocked; return; }
+  $('liveStatus').textContent='Prendiendo tu cámara…';
+  try{
+    LIVE_STREAM = await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+  }catch(e){ $('liveStatus').textContent='No se pudo encender la cámara: '+e.message+'. Permite la cámara y el micrófono.'; return; }
+  const r = await api('/api/live/start',{token:TOKEN});
+  if(!r.ok){ LIVE_STREAM.getTracks().forEach(t=>t.stop()); LIVE_STREAM=null; $('liveStatus').textContent=r.error||'No se pudo salir en vivo.'; return; }
+  LIVE_ON = true; LIVE_ID = r.live && r.live.id;
+  $('liveBtn').textContent='⏹️ Terminar en vivo';
+  $('liveStatus').textContent='🔴 Estás en vivo — tus invitadas te ven y te escuchan.';
+  showLiveTile(true);
+  LAST_SIG_LIVE = Date.now();
+  syncLiveOffers();
+  if(!LIVE_POLLING){ LIVE_POLLING=true; pollLiveSignals(); }
+  refresh();
+}
+function showLiveTile(show){
+  const box=$('liveBox'); if(!box) return;
+  box.classList.toggle('hidden', !show);
+  const v=$('liveVideo');
+  if(v){
+    if(show && ME && ME.isOwner && LIVE_STREAM){ v.muted=true; if(v.srcObject!==LIVE_STREAM) v.srcObject=LIVE_STREAM; }
+    else if(!show){ v.srcObject=null; }
+  }
+}
+// Offer to every guest inside who has no connection yet — also the ones
+// who came in after she went live (renderState calls this every poll).
+async function syncLiveOffers(){
+  if(!LIVE_ON || !LIVE_STREAM || MODE!=='server') return;
+  const peers=(STATE && STATE.people ? STATE.people : []).filter(p=>p.online && !p.isOwner && p.id!==(ME&&ME.id));
+  for(const peer of peers){
+    if(LIVE_PCS[peer.id]) continue;
+    const pc=new RTCPeerConnection();
+    LIVE_STREAM.getTracks().forEach(t=>pc.addTrack(t, LIVE_STREAM));
+    pc.onicecandidate=e=>{ if(e.candidate) api('/api/signal',{token:TOKEN,to:peer.id,type:'ice',data:{candidate:e.candidate,live:true,liveId:LIVE_ID}}); };
+    LIVE_PCS[peer.id]=pc;
+    try{
+      const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+      await api('/api/signal',{token:TOKEN,to:peer.id,type:'offer',data:{type:offer.type,sdp:offer.sdp,live:true,liveId:LIVE_ID}});
+    }catch(e){}
+  }
+}
+async function pollLiveSignals(){
+  if(!LIVE_ON){ LIVE_POLLING=false; return; }
+  try{
+    if(MODE==='server'){
+      const r=await api('/api/signal?token='+encodeURIComponent(TOKEN)+'&since='+LAST_SIG_LIVE);
+      if(r.ok){ for(const s of r.signals){ LAST_SIG_LIVE=Math.max(LAST_SIG_LIVE,s.createdAt);
+        if(!s.data || !s.data.live) continue;
+        if(s.data.liveId && LIVE_ID && s.data.liveId!==LIVE_ID) continue; // an answer to an old live — not this one
+        const pc=LIVE_PCS[s.from]; if(!pc) continue;
+        if(s.type==='answer'){ try{ await pc.setRemoteDescription(new RTCSessionDescription({type:s.data.type, sdp:s.data.sdp})); }catch(e){} }
+        else if(s.type==='ice'){ try{ await pc.addIceCandidate(new RTCIceCandidate(s.data.candidate)); }catch(e){} }
+      } }
+    }
+  }catch(e){}
+  setTimeout(pollLiveSignals, 2000);
+}
+function endLiveLocal(){
+  Object.values(LIVE_PCS).forEach(pc=>{ try{ pc.close(); }catch(e){} });
+  LIVE_PCS={};
+  if(LIVE_STREAM){ LIVE_STREAM.getTracks().forEach(t=>t.stop()); LIVE_STREAM=null; }
+  LIVE_ON=false; LIVE_ID=null; LIVE_POLLING=false;
+  const b=$('liveBtn'); if(b) b.textContent='📹 En vivo';
+  const st=$('liveStatus'); if(st) st.textContent='Sal en vivo solo tú — tus invitadas te ven y te escuchan.';
+  showLiveTile(false);
+  const lv=$('liveViewers'); if(lv) lv.textContent='';
+}
+async function endLive(){
+  if(MODE==='server'){
+    try{ await api('/api/signal',{token:TOKEN,to:'all',type:'liveOff',data:{live:true}}); }catch(e){} // guests close at once — no waiting for the 3s poll
+    try{ await api('/api/live/end',{token:TOKEN}); }catch(e){}
+  }
+  endLiveLocal();
+  refresh();
+}
+function endLiveBeacon(){
+  if(MODE!=='server' || !TOKEN) return;
+  try{ navigator.sendBeacon('/api/live/end', JSON.stringify({token:TOKEN})); }catch(e){}
+}
+// guest side: watch the owner's live (receive only — no camera, no mic)
+async function pollLiveOffers(){
+  if(!LIVE_WATCHING) return;
+  try{
+    if(MODE==='server'){
+      const r=await api('/api/signal?token='+encodeURIComponent(TOKEN)+'&since='+LAST_SIG_LIVE);
+      if(r.ok){ for(const s of r.signals){ LAST_SIG_LIVE=Math.max(LAST_SIG_LIVE,s.createdAt);
+        if(!s.data || !s.data.live) continue;
+        if(s.type==='liveOff'){ closeLiveWatch(); continue; }
+        if(s.type==='offer'){
+          if(!STATE || !STATE.live || (s.data.liveId && s.data.liveId!==STATE.live.id)) continue; // offer for a live that is already over, or an old one
+          try{
+            if(LIVE_IN_PC){ try{ LIVE_IN_PC.close(); }catch(e){} LIVE_IN_PC=null; } // a fresh offer (she re-entered) replaces the old connection
+            const pc=new RTCPeerConnection();
+            LIVE_IN_PC=pc;
+            pc.ontrack=e=>{ const v=$('liveVideo'); if(v) v.srcObject=e.streams[0]; };
+            pc.onicecandidate=e=>{ if(e.candidate) api('/api/signal',{token:TOKEN,to:s.from,type:'ice',data:{candidate:e.candidate,live:true,liveId:s.data.liveId}}); };
+            await pc.setRemoteDescription(new RTCSessionDescription({type:s.data.type, sdp:s.data.sdp}));
+            const ans=await pc.createAnswer(); await pc.setLocalDescription(ans);
+            await api('/api/signal',{token:TOKEN,to:s.from,type:'answer',data:{type:ans.type,sdp:ans.sdp,live:true,liveId:s.data.liveId}});
+          }catch(e){}
+        }
+        else if(s.type==='ice' && LIVE_IN_PC){ try{ await LIVE_IN_PC.addIceCandidate(new RTCIceCandidate(s.data.candidate)); }catch(e){} }
+      } }
+    }
+  }catch(e){}
+  setTimeout(pollLiveOffers, 2000);
+}
+function closeLiveWatch(){
+  if(LIVE_IN_PC){ try{ LIVE_IN_PC.close(); }catch(e){} LIVE_IN_PC=null; }
+  const v=$('liveVideo'); if(v) v.srcObject=null;
+}
+function syncLive(live){
+  const isOwner = !!(ME && ME.isOwner);
+  const box=$('liveBox'), banner=$('liveBanner');
+  if(!live){
+    if(LIVE_ON) endLiveLocal(); // the server cleared it (she left, or her phone went quiet) — clean up here too
+    if(!isOwner){ closeLiveWatch(); LIVE_WATCHING=false; }
+    if(box) box.classList.add('hidden');
+    if(banner) banner.classList.add('hidden');
+    return;
+  }
+  // a live is active
+  if(isOwner){
+    if(banner) banner.classList.add('hidden');
+    if(LIVE_ON){
+      showLiveTile(true);
+      const n=(STATE&&STATE.people?STATE.people:[]).filter(p=>p.online&&!p.isOwner).length;
+      const lv=$('liveViewers'); if(lv) lv.textContent = n? ('👀 '+n+(n===1?' invitada viéndote':' invitadas viéndote')) : 'Nadie dentro todavía — te verán cuando entren.';
+      syncLiveOffers(); // a guest who just came in gets an offer too
+    } else {
+      // the live is still on the server but I am not publishing (page reloaded) — resume it from the button
+      const b=$('liveBtn'); if(b) b.textContent='📹 Volver en vivo';
+      const st=$('liveStatus'); if(st) st.textContent='Tu en vivo sigue activo — toca el botón para volver a transmitir.';
+    }
+    return;
+  }
+  // guest: watch — big tile in Call/Battle + a red banner in the chat
+  if(box) box.classList.remove('hidden');
+  if(banner) banner.classList.remove('hidden');
+  const v=$('liveVideo'); if(v) v.muted=false;
+  if(!LIVE_WATCHING){ LIVE_WATCHING=true; LAST_SIG_LIVE=Date.now()-10000; pollLiveOffers(); } // look back a little, so an offer sent just before I saw the live is not missed
 }
 // ----- Private 1:1 call: a guest calls Lady Spice (NOT a battle) -----
 // One call at a time, just the two of them — other guests neither see nor
@@ -2579,8 +3198,8 @@ async function savePhrase(){
   $('phraseInput').value=''; refresh();
 }
 // ----- Ajustes: the owner changes the chat herself (tab order + what guests see) -----
-const DEFAULT_TAB_ORDER=['chat','call','people','music','invite','privados','inbox','season','limpiar'];
-const TAB_LABELS={chat:'💬 Chat',call:'📞 Call / Battle',people:'👥 People',music:'🎵 DJ Music',invite:'📩 Invite',privados:'💌 Privados',inbox:'🔒 Guardados',season:'🍂 Temporada',limpiar:'🗑️ Limpiar chat'};
+const DEFAULT_TAB_ORDER=['chat','call','people','games','music','invite','privados','inbox','season','limpiar'];
+const TAB_LABELS={chat:'💬 Chat',call:'📞 Call / Battle',people:'👥 People',games:'🎮 Juegos',music:'🎵 DJ Music',invite:'📩 Invite',privados:'💌 Privados',inbox:'🔒 Guardados',season:'🍂 Temporada',limpiar:'🗑️ Limpiar chat'};
 let GUEST_SEE={people:true,nowPlaying:true};
 let TABORDER_SIG='';
 function applyTabOrder(order){

@@ -85,13 +85,30 @@ let db = {
   reactions: [],          // {id, emoji, by, createdAt} — floating reactions (anyone in the chat can send; in a live battle only the owner)
   battleInvites: [],      // {id, from, fromName, to, toName, status: pending|accepted|declined, createdAt, updatedAt}
   battle: null,           // {id, participants: [{id, name, isOwner}], createdAt} — the one live video battle (max 8)
+  // Juegos: two free games (misiones + memoria), solo or versus a companion.
+  // Invites reuse the battle-invite pattern; the game state lives here so
+  // both phones see the live score through the 3s state poll.
+  // gameInvites: {id, game: misiones|memoria, from, fromName, to, toName, status: pending|accepted|declined, createdAt, updatedAt}
+  gameInvites: [],
+  // games: {id, game, players: [{id, name}], status: playing|finished,
+  //   misiones: startedAt, duration (45s), scores: {playerId: n};
+  //   memoria: board: [16 emojis], matched: {index: playerId}, flipped: [i1, i2],
+  //   flipAt, flipBackAt, turn: playerId, pairs: {playerId: n};
+  //   winnerId, loserId, draw, finishedAt, createdAt, updatedAt}
+  // The loser of a finished versus game gets the torta (cake splat) on her
+  // screen — versus only, never in solo (see the client cake layer).
+  games: [],
+  // En vivo: the owner broadcasts herself (video + voice) to every guest
+  // inside. Guests only watch — they never publish.
+  // {id, ownerId, startedAt} — one live at a time
+  live: null,
   // Private 1:1 call (guest → owner only, NOT a battle): one at a time.
   // {id, guestId, guestName, ownerId, withCamera, status: ringing|active, createdAt}
   privateCall: null,
   chatBg: { url: null, updatedAt: 0 }, // owner-set chat background photo (null = default Lady Spice photo)
   dailyPhrase: { text: '', updatedAt: 0 }, // the owner's phrase of the day
   effect: 'chili', // seasonal chat effect everyone sees: chili|primavera|verano|otono|invierno|halloween|thanksgiving|navidad|julio|none (owner picks, default chili)
-  tabOrder: null, // owner-set tab order from Ajustes (null = Chat, Call/Battle, People, DJ Music, Invite, Privados, Guardados, Temporada, Limpiar chat)
+  tabOrder: null, // owner-set tab order from Ajustes (null = Chat, Call/Battle, People, Juegos, DJ Music, Invite, Privados, Guardados, Temporada, Limpiar chat)
   guestSeePeople: true, // guests see the People tab (owner picks in Ajustes)
   guestSeeNowPlaying: true, // guests see the Now playing bar with the song name, read-only (owner picks in Ajustes)
   lights: { on: true, color: 'multi', speed: 'medio' }, // disco lights: on/off, one color or all colors, blink speed — owner picks in Ajustes, everyone sees
@@ -166,6 +183,63 @@ function pruneBattles() {
     const hasLiveInvite = db.battleInvites.some(x => x.status === 'pending' && db.battle.participants.some(p => p.id === x.from));
     if (!hasLiveInvite) { db.battle = null; changed = true; }
   }
+  if (changed) save();
+}
+
+// A live ends by itself if the owner's phone goes quiet: her state poll
+// (every 3s) and heartbeat (every 15s) keep lastSeen fresh, so 45s of
+// silence means she left — the tile must not stay stuck for the guests.
+function pruneLive() {
+  if (!db.live) return;
+  const os = db.owner ? db.sessions.find(x => x.id === db.owner.sessionId) : null;
+  if (!os || Date.now() - os.lastSeen > 45000) { db.live = null; save(); }
+}
+
+// ----- Juegos: finish a versus game and prune old game state -----
+const MEMO_EMOJIS = ['🌶️', '🎶', '🎤', '👑', '💃', '🎉', '🍒', '⭐'];
+const MISSIONS_DURATION = 45000; // 45 seconds of collecting chilis
+function gameScoreOf(g, pid) {
+  if (g.game === 'misiones') return (g.scores && g.scores[pid]) || 0;
+  return (g.pairs && g.pairs[pid]) || 0;
+}
+function finishGame(g) {
+  if (!g || g.status === 'finished') return g;
+  const a = g.players[0], b = g.players[1];
+  if (!a || !b) { g.status = 'finished'; g.draw = true; g.winnerId = null; g.loserId = null; }
+  else {
+    const sa = gameScoreOf(g, a.id), sb = gameScoreOf(g, b.id);
+    if (sa === sb) { g.draw = true; g.winnerId = null; g.loserId = null; }
+    else { g.draw = false; g.winnerId = sa > sb ? a.id : b.id; g.loserId = sa > sb ? b.id : a.id; }
+  }
+  g.status = 'finished'; g.finishedAt = Date.now(); g.updatedAt = Date.now();
+  return g;
+}
+function pruneGames() {
+  const now = Date.now();
+  let changed = false;
+  const beforeInv = db.gameInvites.length;
+  db.gameInvites = db.gameInvites.filter(x => x.status === 'pending' ? (now - x.createdAt < 90000) : (now - (x.updatedAt || x.createdAt) < 15000));
+  if (db.gameInvites.length !== beforeInv) changed = true;
+  for (const g of db.games) {
+    if (g.status !== 'playing') continue;
+    if (g.game === 'misiones' && now > g.startedAt + (g.duration || MISSIONS_DURATION)) { finishGame(g); changed = true; continue; }
+    if (g.game === 'memoria' && g.flipped && g.flipped.length === 2 && g.flipBackAt && now > g.flipBackAt) {
+      // the two unmatched cards flip back and the turn passes to the other player
+      g.flipped = []; g.flipAt = 0; g.flipBackAt = 0;
+      const other = g.players.find(p => p.id !== g.turn);
+      if (other) g.turn = other.id;
+      g.updatedAt = now; changed = true; continue;
+    }
+    // a player whose phone went quiet for 2 minutes is gone — the other one wins
+    const gone = g.players.find(p => { const s = db.sessions.find(x => x.id === p.id); return s && (now - s.lastSeen > 120000); });
+    if (gone) {
+      const other = g.players.find(p => p.id !== gone.id);
+      g.status = 'finished'; g.draw = false; g.winnerId = other ? other.id : null; g.loserId = gone.id; g.finishedAt = now; g.updatedAt = now; changed = true;
+    }
+  }
+  const beforeGames = db.games.length;
+  db.games = db.games.filter(g => g.status !== 'finished' || (now - (g.finishedAt || g.updatedAt || 0) < 60000));
+  if (db.games.length !== beforeGames) changed = true;
   if (changed) save();
 }
 
@@ -335,6 +409,8 @@ const server = http.createServer(async (req, res) => {
     s.lastSeen = Date.now();
     const ownerView = s.isOwner;
     pruneBattles();
+    pruneLive();
+    pruneGames(); // game invites expire, versus games finish on their own timer
     pruneMessages(); // old messages vanish on their own — only the last 25 per chat stay
     return send(res, 200, {
       ok: true, me: publicSession(s), inviteCode: ownerView ? db.inviteCode : undefined,
@@ -350,7 +426,11 @@ const server = http.createServer(async (req, res) => {
       calls: db.calls.slice(-10),
       reactions: db.reactions.filter(x => x.createdAt > Date.now() - 10000),
       battle: db.battle,
+      live: db.live, // owner broadcast — everyone sees it, only the owner publishes
       battleInvites: db.battleInvites.filter(x => (x.to === s.id || x.from === s.id)),
+      // Juegos: only my own invites, and only the versus games I play in
+      gameInvites: db.gameInvites.filter(x => (x.to === s.id || x.from === s.id)),
+      games: db.games.filter(g => g.players.some(p => p.id === s.id)),
       // private call: only the owner and the guest in the call see it — other
       // guests neither see nor hear it, and the main chat is not interrupted
       privateCall: (ownerView || (db.privateCall && db.privateCall.guestId === s.id)) ? db.privateCall : null,
@@ -676,6 +756,127 @@ const server = http.createServer(async (req, res) => {
     save(); return send(res, 200, { ok: true });
   }
 
+  // ----- En vivo: the owner broadcasts herself (video + voice) to every
+  // guest inside. Guests only watch — they never publish, and there is no
+  // button for them. One live at a time; it ends when she taps Terminar,
+  // leaves, or her phone goes quiet (see pruneLive). A live never starts
+  // while a battle or a private call is going — finish that first.
+  if (p === '/api/live/start' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can go live.' });
+    if (db.live) return send(res, 200, { ok: true, live: db.live }); // already live (page reloaded) — resume publishing it
+    if (db.battle && db.battle.participants && db.battle.participants.length >= 2) return send(res, 400, { ok: false, error: 'Hay una batalla en vivo — termínala primero para salir en vivo.' });
+    if (db.privateCall && (db.privateCall.status === 'ringing' || db.privateCall.status === 'active')) return send(res, 400, { ok: false, error: 'Hay una llamada privada — cuelga primero para salir en vivo.' });
+    const s = sessionOf(b.token);
+    db.live = { id: uid('live_'), ownerId: s.id, startedAt: Date.now() };
+    save(); return send(res, 200, { ok: true, live: db.live });
+  }
+  if (p === '/api/live/end' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can end the live.' });
+    db.live = null; save();
+    return send(res, 200, { ok: true });
+  }
+
+  // ----- Juegos: invite a companion, play versus — solo needs no server -----
+  // Invites work exactly like battle invites (pending 90s, then gone;
+  // declined/accepted linger 15s so the inviter sees it). Accepting starts
+  // the versus game: misiones runs 45s from acceptance, memoria is a shared
+  // turn-based board. The server is the scorekeeper — the phones just render.
+  function shuffleDeck(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  if (p === '/api/game/invite' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    if (b.game !== 'misiones' && b.game !== 'memoria') return send(res, 400, { ok: false, error: 'Unknown game.' });
+    const to = db.sessions.find(x => x.id === b.to && x.status === 'approved');
+    if (!to || to.id === s.id) return send(res, 400, { ok: false, error: 'That person is not inside right now.' });
+    pruneGames();
+    const busy = db.games.find(g => g.status === 'playing' && g.players.some(x => x.id === s.id));
+    if (busy) return send(res, 400, { ok: false, error: 'Ya estás en un juego — termínalo primero.' });
+    const busyTo = db.games.find(g => g.status === 'playing' && g.players.some(x => x.id === to.id));
+    if (busyTo) return send(res, 400, { ok: false, error: 'Esa persona ya está en un juego.' });
+    const inv = { id: uid('ginv_'), game: b.game, from: s.id, fromName: s.name, fromOwner: !!s.isOwner, to: to.id, toName: to.name, toOwner: !!to.isOwner, status: 'pending', createdAt: Date.now(), updatedAt: Date.now() };
+    db.gameInvites.push(inv); save();
+    return send(res, 200, { ok: true, invite: inv });
+  }
+  if (p === '/api/game/respond' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    pruneGames();
+    const inv = db.gameInvites.find(x => x.id === b.inviteId && x.to === s.id && x.status === 'pending');
+    if (!inv) return send(res, 404, { ok: false, error: 'That invite is gone.' });
+    inv.status = b.accept ? 'accepted' : 'declined'; inv.updatedAt = Date.now();
+    let game = null;
+    if (b.accept) {
+      const inviterOwner = !!(db.owner && db.owner.sessionId === inv.from);
+      const players = [{ id: inv.from, name: inv.fromName, isOwner: inviterOwner }, { id: s.id, name: s.name, isOwner: !!s.isOwner }];
+      if (inv.game === 'misiones') {
+        game = { id: uid('game_'), game: 'misiones', players, status: 'playing', startedAt: Date.now(), duration: MISSIONS_DURATION, scores: {}, winnerId: null, loserId: null, draw: false, finishedAt: null, createdAt: Date.now(), updatedAt: Date.now() };
+      } else {
+        game = { id: uid('game_'), game: 'memoria', players, status: 'playing', board: shuffleDeck(MEMO_EMOJIS.concat(MEMO_EMOJIS)), matched: {}, flipped: [], flipAt: 0, flipBackAt: 0, turn: inv.from, pairs: {}, winnerId: null, loserId: null, draw: false, finishedAt: null, createdAt: Date.now(), updatedAt: Date.now() };
+      }
+      db.games.push(game);
+    }
+    save(); return send(res, 200, { ok: true, invite: inv, game });
+  }
+  // Misiones versus: each player posts her own chili count (absolute, not a
+  // +1 — a lost tap is re-sent on the next tap). The server finishes the
+  // game when the 45s run out (see pruneGames) and picks the winner.
+  if (p === '/api/game/score' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    const g = db.games.find(x => x.id === b.gameId && x.status === 'playing' && x.game === 'misiones' && x.players.some(p => p.id === s.id));
+    if (!g) return send(res, 404, { ok: false, error: 'No hay juego de misiones activo.' });
+    g.scores[s.id] = Math.max(0, Math.min(999, Number(b.score) || 0));
+    g.updatedAt = Date.now(); save();
+    return send(res, 200, { ok: true, game: g });
+  }
+  // Memoria versus: flip one card on your turn. The server checks the turn,
+  // the match and the end of the game — the phones only render the board.
+  if (p === '/api/game/flip' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    const g = db.games.find(x => x.id === b.gameId && x.status === 'playing' && x.game === 'memoria' && x.players.some(p => p.id === s.id));
+    if (!g) return send(res, 404, { ok: false, error: 'No hay juego de memoria activo.' });
+    const i = Number(b.index);
+    if (!Number.isInteger(i) || i < 0 || i > 15) return send(res, 400, { ok: false, error: 'Bad card.' });
+    if (g.turn !== s.id) return send(res, 400, { ok: false, error: 'No es tu turno.' });
+    if (g.matched[i] || g.flipped.includes(i) || g.flipped.length >= 2) return send(res, 400, { ok: false, error: 'Esa carta no se puede voltear ahora.' });
+    g.flipped.push(i);
+    if (g.flipped.length === 2) {
+      const a = g.flipped[0], c = g.flipped[1];
+      if (g.board[a] === g.board[c]) {
+        g.matched[a] = s.id; g.matched[c] = s.id;
+        g.pairs[s.id] = (g.pairs[s.id] || 0) + 1;
+        g.flipped = []; g.flipAt = 0; g.flipBackAt = 0;
+        // same player goes again after a match; game ends when all 8 pairs are found
+        if (Object.keys(g.matched).length >= 16) finishGame(g);
+      } else {
+        g.flipAt = Date.now(); g.flipBackAt = Date.now() + 2500; // prune flips them back and passes the turn
+      }
+    }
+    g.updatedAt = Date.now(); save();
+    return send(res, 200, { ok: true, game: g });
+  }
+  // Leave a versus game: quitting is losing — the other player wins and you
+  // get the torta. The finished game stays visible for a minute so both
+  // phones see the result (and the loser sees her cake).
+  if (p === '/api/game/leave' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    const g = db.games.find(x => x.id === b.gameId && x.players.some(p => p.id === s.id));
+    if (!g) return send(res, 404, { ok: false, error: 'No hay juego.' });
+    if (g.status === 'playing') {
+      const other = g.players.find(p => p.id !== s.id);
+      g.status = 'finished'; g.draw = false; g.winnerId = other ? other.id : null; g.loserId = s.id; g.finishedAt = Date.now(); g.updatedAt = Date.now(); save();
+    }
+    return send(res, 200, { ok: true, game: g });
+  }
+
   // ----- Daily phrase (owner picks it, everyone sees it) -----
   if (p === '/api/phrase' && req.method === 'POST') {
     const b = await readBody(req);
@@ -704,7 +905,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/settings' && req.method === 'POST') {
     const b = await readBody(req);
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can change settings.' });
-    const KNOWN = ['chat', 'call', 'people', 'music', 'invite', 'privados', 'inbox', 'season', 'limpiar'];
+    const KNOWN = ['chat', 'call', 'people', 'games', 'music', 'invite', 'privados', 'inbox', 'season', 'limpiar'];
     if (Array.isArray(b.tabOrder)) {
       const clean = b.tabOrder.filter(x => KNOWN.includes(x));
       if (clean.length === KNOWN.length && new Set(clean).size === KNOWN.length) db.tabOrder = clean;
