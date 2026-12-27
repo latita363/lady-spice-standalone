@@ -29,6 +29,7 @@ body[data-season="primavera"]{--red:#4a7a4f;--red2:#c25a8a;--gold:#f2a7c3;--gold
 body[data-season="verano"]{--red:#0e6ba8;--red2:#e8a100;--gold:#ffd23e;--gold2:#ffe27a;--cream:#fffbe8;background:#0b2a4a}
 body[data-season="invierno"]{--red:#1e5a8a;--red2:#7fb3d5;--gold:#bcd9ea;--gold2:#d9ecf7;--cream:#f2f8fc;background:#0d2438}
 body[data-season="julio"]{--red:#a41220;--red2:#1e3a8a;--gold:#ffd23e;--gold2:#ffe27a;--cream:#f4f6fb;background:#101c3f}
+body[data-season="anonuevo"]{--red:#1a0f2e;--red2:#7a1f2b;--gold:#e8b64c;--gold2:#f5d67a;--cream:#fdf3e3;background:#0d0a1f}
 body[data-season="thanksgiving"]{--red:#6b3410;--red2:#8a5a1e;--gold:#e8a33d;--gold2:#f2c14e;--cream:#fdf3e3;background:#241207}
 body[data-season="custom"]{--red:#4a0e18;--red2:#7a1f2b;--gold:#e8b64c;--gold2:#f5d67a;--cream:#fff6da;background:#2b0a10}
 /* the page background itself IS the season photo (Tita, 2026-12-22: the
@@ -45,6 +46,7 @@ body[data-season="verano"] .wrap{background:linear-gradient(rgba(255,251,240,.30
 body[data-season="invierno"] .wrap{background:linear-gradient(rgba(8,10,16,.30),rgba(8,10,16,.30)),url('assets/seasons/invierno.webp') center/cover no-repeat #0d2438}
 body[data-season="julio"] .wrap{background:linear-gradient(rgba(8,8,16,.25),rgba(8,8,16,.25)),url('assets/seasons/julio.webp') center/cover no-repeat #101c3f}
 body[data-season="thanksgiving"] .wrap{background:linear-gradient(rgba(10,7,4,.36),rgba(10,7,4,.36)),url('assets/seasons/thanksgiving.webp') center/cover no-repeat #241207}
+body[data-season="anonuevo"] .wrap{background:linear-gradient(rgba(8,6,16,.30),rgba(8,6,16,.30)),url('assets/seasons/anonuevo.webp') center/cover no-repeat #0d0a1f}
 /* Chili is the Lady Spice logo photo itself (Tita, 2026-12-22: "cuando yo elija
    chili que se ponga el fondo del logo con Lady Spice"). Shown whole and large
    (contain, never cropped — the name must never be cut) on the wine-red
@@ -60,6 +62,7 @@ body[data-season="verano"] nav{background:#fff6cc;border-bottom-color:#f0dd8a}
 body[data-season="invierno"] nav{background:#e8f2f8;border-bottom-color:#bcd9ea}
 body[data-season="julio"] nav{background:#e9edf7;border-bottom-color:#c2cdea}
 body[data-season="thanksgiving"] nav{background:#f7ead0;border-bottom-color:#e8cfa0}
+body[data-season="anonuevo"] nav{background:#1d1430;border-bottom-color:#4a2a6b}
 body[data-season="custom"] nav{background:#fff8e0;border-bottom-color:#e8d9a0}
 body[data-season="halloween"] .composer{background:#1d0f2e;border-top-color:#4a2a6b}
 body[data-season="navidad"] .composer{background:#eef4e6;border-top-color:#c8dcc0}
@@ -69,34 +72,37 @@ body[data-season="verano"] .composer{background:#fff6cc;border-top-color:#f0dd8a
 body[data-season="invierno"] .composer{background:#e8f2f8;border-top-color:#bcd9ea}
 body[data-season="julio"] .composer{background:#e9edf7;border-top-color:#c2cdea}
 body[data-season="thanksgiving"] .composer{background:#f7ead0;border-top-color:#e8cfa0}
+body[data-season="anonuevo"] .composer{background:#1d1430;border-top-color:#4a2a6b}
 body[data-season="custom"] .composer{background:#fff8e0;border-top-color:#e8d9a0}
-/* Dark seasonal pages (navidad, halloween, otoño, invierno, 4 de Julio,
+/* Dark seasonal pages (navidad, halloween, otoño, invierno, 4 de Julio, Año Nuevo,
    Thanksgiving, and Chili with its dark logo photo): the photo is darkened by the scrim, so light text on the
    dark page, dark text kept on the white cards, bubbles, inputs and the
    light-yellow bars, so everything stays readable. The bright seasons
    (primavera, verano) keep the normal dark text over a light scrim. */
-body[data-season="halloween"] .wrap,body[data-season="navidad"] .wrap,body[data-season="otono"] .wrap,body[data-season="julio"] .wrap,body[data-season="invierno"] .wrap,body[data-season="thanksgiving"] .wrap{color:#f2e9dc}
+body[data-season="halloween"] .wrap,body[data-season="navidad"] .wrap,body[data-season="otono"] .wrap,body[data-season="julio"] .wrap,body[data-season="invierno"] .wrap,body[data-season="thanksgiving"] .wrap,body[data-season="anonuevo"] .wrap{color:#f2e9dc}
 body[data-season="halloween"] #main h2{color:#ffb347}
 body[data-season="navidad"] #main h2{color:#f5d67a}
 body[data-season="otono"] #main h2{color:#f2a65a}
 body[data-season="julio"] #main h2{color:#ffe27a}
 body[data-season="invierno"] #main h2{color:#d9ecf7}
 body[data-season="thanksgiving"] #main h2{color:#f2a65a}
-body[data-season="halloween"] #main h3,body[data-season="halloween"] #main label,body[data-season="halloween"] #main p,body[data-season="navidad"] #main h3,body[data-season="navidad"] #main label,body[data-season="navidad"] #main p,body[data-season="otono"] #main h3,body[data-season="otono"] #main label,body[data-season="otono"] #main p,body[data-season="julio"] #main h3,body[data-season="julio"] #main label,body[data-season="julio"] #main p,body[data-season="invierno"] #main h3,body[data-season="invierno"] #main label,body[data-season="invierno"] #main p,body[data-season="thanksgiving"] #main h3,body[data-season="thanksgiving"] #main label,body[data-season="thanksgiving"] #main p{color:#f2e9dc}
-body[data-season="halloween"] #main .small,body[data-season="halloween"] #main .muted,body[data-season="navidad"] #main .small,body[data-season="navidad"] #main .muted,body[data-season="otono"] #main .small,body[data-season="otono"] #main .muted,body[data-season="julio"] #main .small,body[data-season="julio"] #main .muted,body[data-season="invierno"] #main .small,body[data-season="invierno"] #main .muted,body[data-season="thanksgiving"] #main .small,body[data-season="thanksgiving"] #main .muted{color:#d8c8b8}
+body[data-season="anonuevo"] #main h2{color:#f5d67a}
+body[data-season="halloween"] #main h3,body[data-season="halloween"] #main label,body[data-season="halloween"] #main p,body[data-season="navidad"] #main h3,body[data-season="navidad"] #main label,body[data-season="navidad"] #main p,body[data-season="otono"] #main h3,body[data-season="otono"] #main label,body[data-season="otono"] #main p,body[data-season="julio"] #main h3,body[data-season="julio"] #main label,body[data-season="julio"] #main p,body[data-season="invierno"] #main h3,body[data-season="invierno"] #main label,body[data-season="invierno"] #main p,body[data-season="thanksgiving"] #main h3,body[data-season="thanksgiving"] #main label,body[data-season="thanksgiving"] #main p,body[data-season="anonuevo"] #main h3,body[data-season="anonuevo"] #main label,body[data-season="anonuevo"] #main p{color:#f2e9dc}
+body[data-season="halloween"] #main .small,body[data-season="halloween"] #main .muted,body[data-season="navidad"] #main .small,body[data-season="navidad"] #main .muted,body[data-season="otono"] #main .small,body[data-season="otono"] #main .muted,body[data-season="julio"] #main .small,body[data-season="julio"] #main .muted,body[data-season="invierno"] #main .small,body[data-season="invierno"] #main .muted,body[data-season="thanksgiving"] #main .small,body[data-season="thanksgiving"] #main .muted,body[data-season="anonuevo"] #main .small,body[data-season="anonuevo"] #main .muted{color:#d8c8b8}
 /* ...but small text sitting on a light surface stays dark: the yellow
    "Now playing" bar, the white cards and inbox items, and the private-message box. */
-body[data-season="halloween"] #main .warn .small,body[data-season="navidad"] #main .warn .small,body[data-season="otono"] #main .warn .small,body[data-season="julio"] #main .warn .small,body[data-season="halloween"] #main .card .small,body[data-season="navidad"] #main .card .small,body[data-season="otono"] #main .card .small,body[data-season="julio"] #main .card .small,body[data-season="halloween"] #main .card .muted,body[data-season="navidad"] #main .card .muted,body[data-season="otono"] #main .card .muted,body[data-season="julio"] #main .card .muted,body[data-season="halloween"] #main .inboxItem .small,body[data-season="navidad"] #main .inboxItem .small,body[data-season="otono"] #main .inboxItem .small,body[data-season="julio"] #main .inboxItem .small,body[data-season="halloween"] #main #privBox .small,body[data-season="navidad"] #main #privBox .small,body[data-season="otono"] #main #privBox .small,body[data-season="julio"] #main #privBox .small,body[data-season="invierno"] #main .warn .small,body[data-season="thanksgiving"] #main .warn .small,body[data-season="invierno"] #main .card .small,body[data-season="thanksgiving"] #main .card .small,body[data-season="invierno"] #main .card .muted,body[data-season="thanksgiving"] #main .card .muted,body[data-season="invierno"] #main .inboxItem .small,body[data-season="thanksgiving"] #main .inboxItem .small,body[data-season="invierno"] #main #privBox .small,body[data-season="thanksgiving"] #main #privBox .small{color:#6b5a4a}
-body[data-season="halloween"] #main .card label,body[data-season="navidad"] #main .card label,body[data-season="otono"] #main .card label,body[data-season="julio"] #main .card label,body[data-season="halloween"] #main .inboxItem label,body[data-season="navidad"] #main .inboxItem label,body[data-season="otono"] #main .inboxItem label,body[data-season="julio"] #main .inboxItem label,body[data-season="invierno"] #main .card label,body[data-season="thanksgiving"] #main .card label,body[data-season="invierno"] #main .inboxItem label,body[data-season="thanksgiving"] #main .inboxItem label{color:#2b1a12}
-body[data-season="halloween"] .card,body[data-season="halloween"] .inboxItem,body[data-season="halloween"] .warn,body[data-season="navidad"] .card,body[data-season="navidad"] .inboxItem,body[data-season="navidad"] .warn,body[data-season="otono"] .card,body[data-season="otono"] .inboxItem,body[data-season="otono"] .warn,body[data-season="julio"] .card,body[data-season="julio"] .inboxItem,body[data-season="julio"] .warn,body[data-season="invierno"] .card,body[data-season="invierno"] .inboxItem,body[data-season="invierno"] .warn,body[data-season="thanksgiving"] .card,body[data-season="thanksgiving"] .inboxItem,body[data-season="thanksgiving"] .warn{color:#2b1a12}
-body[data-season="halloween"] .msg,body[data-season="halloween"] .msg.me,body[data-season="navidad"] .msg,body[data-season="navidad"] .msg.me,body[data-season="otono"] .msg,body[data-season="otono"] .msg.me,body[data-season="julio"] .msg,body[data-season="julio"] .msg.me,body[data-season="invierno"] .msg,body[data-season="invierno"] .msg.me,body[data-season="thanksgiving"] .msg,body[data-season="thanksgiving"] .msg.me{color:#2b1a12}
+body[data-season="halloween"] #main .warn .small,body[data-season="navidad"] #main .warn .small,body[data-season="otono"] #main .warn .small,body[data-season="julio"] #main .warn .small,body[data-season="halloween"] #main .card .small,body[data-season="navidad"] #main .card .small,body[data-season="otono"] #main .card .small,body[data-season="julio"] #main .card .small,body[data-season="halloween"] #main .card .muted,body[data-season="navidad"] #main .card .muted,body[data-season="otono"] #main .card .muted,body[data-season="julio"] #main .card .muted,body[data-season="halloween"] #main .inboxItem .small,body[data-season="navidad"] #main .inboxItem .small,body[data-season="otono"] #main .inboxItem .small,body[data-season="julio"] #main .inboxItem .small,body[data-season="halloween"] #main #privBox .small,body[data-season="navidad"] #main #privBox .small,body[data-season="otono"] #main #privBox .small,body[data-season="julio"] #main #privBox .small,body[data-season="invierno"] #main .warn .small,body[data-season="thanksgiving"] #main .warn .small,body[data-season="invierno"] #main .card .small,body[data-season="thanksgiving"] #main .card .small,body[data-season="invierno"] #main .card .muted,body[data-season="thanksgiving"] #main .card .muted,body[data-season="invierno"] #main .inboxItem .small,body[data-season="thanksgiving"] #main .inboxItem .small,body[data-season="invierno"] #main #privBox .small,body[data-season="thanksgiving"] #main #privBox .small,body[data-season="anonuevo"] #main .warn .small,body[data-season="anonuevo"] #main .card .small,body[data-season="anonuevo"] #main .card .muted,body[data-season="anonuevo"] #main .inboxItem .small,body[data-season="anonuevo"] #main #privBox .small{color:#6b5a4a}
+body[data-season="halloween"] #main .card label,body[data-season="navidad"] #main .card label,body[data-season="otono"] #main .card label,body[data-season="julio"] #main .card label,body[data-season="halloween"] #main .inboxItem label,body[data-season="navidad"] #main .inboxItem label,body[data-season="otono"] #main .inboxItem label,body[data-season="julio"] #main .inboxItem label,body[data-season="invierno"] #main .card label,body[data-season="thanksgiving"] #main .card label,body[data-season="invierno"] #main .inboxItem label,body[data-season="thanksgiving"] #main .inboxItem label,body[data-season="anonuevo"] #main .card label,body[data-season="anonuevo"] #main .inboxItem label{color:#2b1a12}
+body[data-season="halloween"] .card,body[data-season="halloween"] .inboxItem,body[data-season="halloween"] .warn,body[data-season="navidad"] .card,body[data-season="navidad"] .inboxItem,body[data-season="navidad"] .warn,body[data-season="otono"] .card,body[data-season="otono"] .inboxItem,body[data-season="otono"] .warn,body[data-season="julio"] .card,body[data-season="julio"] .inboxItem,body[data-season="julio"] .warn,body[data-season="invierno"] .card,body[data-season="invierno"] .inboxItem,body[data-season="invierno"] .warn,body[data-season="thanksgiving"] .card,body[data-season="thanksgiving"] .inboxItem,body[data-season="thanksgiving"] .warn,body[data-season="anonuevo"] .card,body[data-season="anonuevo"] .inboxItem,body[data-season="anonuevo"] .warn{color:#2b1a12}
+body[data-season="halloween"] .msg,body[data-season="halloween"] .msg.me,body[data-season="navidad"] .msg,body[data-season="navidad"] .msg.me,body[data-season="otono"] .msg,body[data-season="otono"] .msg.me,body[data-season="julio"] .msg,body[data-season="julio"] .msg.me,body[data-season="invierno"] .msg,body[data-season="invierno"] .msg.me,body[data-season="thanksgiving"] .msg,body[data-season="thanksgiving"] .msg.me,body[data-season="anonuevo"] .msg,body[data-season="anonuevo"] .msg.me{color:#2b1a12}
 body[data-season="halloween"] .song.playing b{color:#ffb347}
 body[data-season="navidad"] .song.playing b{color:#a41220}
 body[data-season="otono"] .song.playing b{color:#a85b1e}
 body[data-season="julio"] .song.playing b{color:#1e3a8a}
 body[data-season="invierno"] .song.playing b{color:#7fb3d5}
 body[data-season="thanksgiving"] .song.playing b{color:#a85b1e}
-body[data-season="halloween"] input,body[data-season="halloween"] select,body[data-season="navidad"] input,body[data-season="navidad"] select,body[data-season="otono"] input,body[data-season="otono"] select,body[data-season="julio"] input,body[data-season="julio"] select,body[data-season="invierno"] input,body[data-season="invierno"] select,body[data-season="thanksgiving"] input,body[data-season="thanksgiving"] select{color:#2b1a12}
+body[data-season="anonuevo"] .song.playing b{color:#e8b64c}
+body[data-season="halloween"] input,body[data-season="halloween"] select,body[data-season="navidad"] input,body[data-season="navidad"] select,body[data-season="otono"] input,body[data-season="otono"] select,body[data-season="julio"] input,body[data-season="julio"] select,body[data-season="invierno"] input,body[data-season="invierno"] select,body[data-season="thanksgiving"] input,body[data-season="thanksgiving"] select,body[data-season="anonuevo"] input,body[data-season="anonuevo"] select{color:#2b1a12}
 body[data-season="halloween"] #chatBg{opacity:0}
 body[data-season="navidad"] #chatBg{opacity:0}
 body[data-season="otono"] #chatBg{opacity:0}
@@ -105,6 +111,7 @@ body[data-season="verano"] #chatBg{opacity:0}
 body[data-season="invierno"] #chatBg{opacity:0}
 body[data-season="julio"] #chatBg{opacity:0}
 body[data-season="thanksgiving"] #chatBg{opacity:0}
+body[data-season="anonuevo"] #chatBg{opacity:0}
 body[data-season="chili"] #chatBg{opacity:0}
 /* Chili now has the dark logo photo as its background (Tita, 2026-12-22), so it
    needs the same light text as the other dark pages — same values, own rules. */
@@ -212,6 +219,21 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
 .fxFall{position:absolute;top:-50px;animation:fallDown 6s linear forwards;text-shadow:0 1px 4px rgba(0,0,0,.28)}
 .fxFall.slow{animation-duration:9s}
 @keyframes fallDown{0%{transform:translateY(0) rotate(-10deg);opacity:0}10%{opacity:.95}100%{transform:translateY(78vh) rotate(12deg);opacity:0}}
+/* ----- Live New Year countdown (Año Nuevo season, Tita 2026-12-27): the year
+   and the time left until it arrives, in big bold golden digital numbers
+   (military-style clock). It lives in the background layer — behind the chat
+   content (sections are z-index:1), above the photo — so it shows in the
+   empty space and never covers a message; taps pass straight through. ----- */
+#countdownLayer{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none;z-index:0}
+body[data-season="anonuevo"] #countdownLayer{display:flex}
+.cd-box{text-align:center;background:rgba(8,6,16,.45);border:1px solid rgba(232,182,76,.55);border-radius:18px;padding:14px 24px;box-shadow:0 0 24px rgba(232,182,76,.25)}
+.cd-year{font-family:'Courier New',ui-monospace,Menlo,Consolas,monospace;font-size:52px;font-weight:900;letter-spacing:.12em;color:#f5d67a;text-shadow:0 0 16px rgba(245,214,122,.8),0 2px 6px rgba(0,0,0,.7);line-height:1}
+.cd-clock{display:flex;align-items:flex-start;justify-content:center;gap:3px;margin-top:8px;font-family:ui-monospace,'Courier New',Menlo,Consolas,monospace;font-variant-numeric:tabular-nums;color:#ffd23e;text-shadow:0 0 14px rgba(255,210,62,.7),0 2px 6px rgba(0,0,0,.7)}
+.cd-g{display:inline-flex;flex-direction:column;align-items:center;min-width:52px}
+.cd-g b{font-size:34px;font-weight:800;line-height:1}
+.cd-g i{font-style:normal;font-size:10px;letter-spacing:.18em;color:#f5d67a;opacity:.9;margin-top:3px}
+.cd-sep{font-size:30px;font-weight:800;line-height:1;padding-top:2px;color:#f5d67a}
+
 /* ephemeral messages: old ones rise and fade away like the chilis; tap a message to reveal ✏️ / 🗑️ */
 .msgOut{opacity:0!important;transform:translateY(-48px)!important;animation:none!important;transition:opacity .9s ease,transform .9s ease}
 .msgActions{display:none;gap:6px;margin-top:6px;flex-wrap:wrap}
@@ -306,6 +328,18 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
 <body>
 <div class="wrap" id="app">
   <div id="fxLayer" class="fxLayer"></div>
+  <!-- Live New Year countdown: only shows while the Año Nuevo season is picked -->
+  <div id="countdownLayer" aria-hidden="true">
+    <div class="cd-box">
+      <div class="cd-year" id="cdYear">2027</div>
+      <div class="cd-clock">
+        <span class="cd-g"><b id="cdD">000</b><i>DÍAS</i></span><span class="cd-sep">:</span>
+        <span class="cd-g"><b id="cdH">00</b><i>HORAS</i></span><span class="cd-sep">:</span>
+        <span class="cd-g"><b id="cdM">00</b><i>MIN</i></span><span class="cd-sep">:</span>
+        <span class="cd-g"><b id="cdS">00</b><i>SEG</i></span>
+      </div>
+    </div>
+  </div>
   <!-- Torta al perdedor: only the loser of a versus game sees it — a big cake
        splat over her whole screen, with a fun sound. Versus only. -->
   <div id="cakeLayer" class="hidden">
@@ -382,6 +416,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
     <div id="hostMicStatus" class="small hidden ownerOnly" style="padding:6px 12px 0"></div>
 
     <audio id="hostAudio" autoplay playsinline style="display:none"></audio>
+    <audio id="karaokeAudio" autoplay playsinline style="display:none"></audio>
 
     <section id="tab-chat">
       <div id="djBar" class="warn" onclick="toggleMiniPlayer()" style="cursor:pointer" title="Toca para controlar la música">🎵 <b id="djNow">No song playing</b> <span class="small ownerOnly">· toca para ▶️ ⏸ ⏭</span></div>
@@ -496,6 +531,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
             <button class="btn small" data-effect="thanksgiving" onclick="setEffect('thanksgiving')">🦃 Thanksgiving</button>
             <button class="btn small" data-effect="navidad" onclick="setEffect('navidad')">🎄 Navidad</button>
             <button class="btn small" data-effect="julio" onclick="setEffect('julio')">🎆 4 de Julio</button>
+            <button class="btn small" data-effect="anonuevo" onclick="setEffect('anonuevo')">🥂 Año Nuevo</button>
             <button class="btn small" data-effect="none" onclick="setEffect('none')">🚫 Ninguno</button>
           </div>
           <div class="row" style="margin-top:6px"><input id="customEffect" type="text" placeholder="✏️ Personalizado — un emoji o una palabra" maxlength="12" style="flex:1;padding:9px;border:1px solid #d9c49a;border-radius:10px"><button class="btn small gold" style="margin:0" onclick="setCustomEffect()">Usar</button></div>
@@ -614,6 +650,20 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
         </div>
         <p class="small" id="liveViewers"></p>
       </div>
+      <div id="karaokeBox" style="margin:8px 0">
+        <h2>🎤 Karaoke</h2>
+        <p class="small">Canta una canción y todas te escuchan en vivo. La música viene de DJ Music — Lady Spice pone un video de karaoke con la letra en la pantalla.</p>
+        <div id="karaokeInviteBox"></div>
+        <div id="karaokeIdle">
+          <div class="row" style="margin-top:4px"><button class="btn gold" id="karaokeReqBtn" style="margin:0" onclick="requestKaraoke()">🎤 Quiero cantar</button></div>
+          <p class="small" id="karaokeStatus">Nadie está cantando ahora.</p>
+        </div>
+        <div id="karaokeLiveBox" class="hidden">
+          <p class="small" id="karaokeLiveText" style="font-weight:700"></p>
+          <p class="small hidden" id="karaokeHint">🎧 Usa audífonos para cantar — así el micrófono no agarra la música de la bocina y no se oye eco.</p>
+          <div class="row" style="margin-top:4px"><button class="btn gold" id="karaokeStopBtn" style="margin:0" onclick="endKaraoke()">⏹️ Dejar de cantar</button></div>
+        </div>
+      </div>
       <div id="privCallNotice" class="hidden warn"></div>
       <div id="privCallBox"></div>
       <h2>⚔️ Video battle</h2>
@@ -695,6 +745,12 @@ let BATTLE_PCS = {}, BATTLE_PENDING_OFFERS = {}, LAST_SIG_BATTLE = 0, BATTLE_POL
 // host mic). Guests only watch — they never publish a camera or a mic.
 let LIVE_PCS = {}, LIVE_STREAM = null, LIVE_ON = false, LIVE_ID = null, LIVE_IN_PC = null;
 let LAST_SIG_LIVE = 0, LIVE_POLLING = false, LIVE_WATCHING = false;
+// Karaoke: one guest sings, everyone inside hears her live (audio only,
+// same one-to-many pattern as En vivo / the host mic). A guest requests
+// the mic, the owner approves like a battle invite, and the song comes
+// from DJ Music (a YouTube karaoke video with the lyrics on screen).
+let KARAOKE_PCS = {}, KARAOKE_STREAM = null, KARAOKE_ON = false, KARAOKE_ID = null, KARAOKE_IN_PC = null;
+let LAST_SIG_KARAOKE = 0, KARAOKE_POLLING = false, KARAOKE_LISTENING = false, KARAOKE_STARTING = false;
 
 function ageOf(dob){ const d=new Date(dob), n=new Date(); if(isNaN(d)) return -1; let a=n.getFullYear()-d.getFullYear(); const m=n.getMonth()-d.getMonth(); if(m<0||(m===0&&n.getDate()<d.getDate())) a--; return a; }
 function esc(s){ return String(s??'').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -715,7 +771,7 @@ function defaultFolders(){ return [
 ]; }
 function localInit(){
   let d = localLoad();
-  if(!d){ d = { owner:null, inviteCode:null, sessions:[], chats:[{id:'main',name:'Main Chat',createdAt:Date.now()}], messages:[], playlist:[], folders:defaultFolders(), dj:{currentSongId:null,playing:false}, inbox:[], inboxFolders:[], privates:[], calls:[], battleInvites:[], battle:null, live:null, gameInvites:[], games:[], rulesAcceptances:[], chatBg:{url:null,updatedAt:0}, dailyPhrase:{text:'',updatedAt:0}, effect:'chili', tabOrder:null, guestSeePeople:true, guestSeeNowPlaying:true, lights:{on:true,color:'multi',speed:'medio'} }; localSave(d); }
+  if(!d){ d = { owner:null, inviteCode:null, sessions:[], chats:[{id:'main',name:'Main Chat',createdAt:Date.now()}], messages:[], playlist:[], folders:defaultFolders(), dj:{currentSongId:null,playing:false}, inbox:[], inboxFolders:[], privates:[], calls:[], battleInvites:[], battle:null, live:null, karaoke:null, karaokeInvites:[], gameInvites:[], games:[], rulesAcceptances:[], chatBg:{url:null,updatedAt:0}, dailyPhrase:{text:'',updatedAt:0}, effect:'chili', tabOrder:null, guestSeePeople:true, guestSeeNowPlaying:true, lights:{on:true,color:'multi',speed:'medio'} }; localSave(d); }
   // migration: old local data has no folders, and old songs have no folderId —
   // existing songs move into "General" automatically, nothing is lost
   let changed=false;
@@ -961,9 +1017,10 @@ function enterMain(){
 }
 // If she closes the app while live, tell the server at once — otherwise
 // the guests would keep a stuck live tile until the server notices her silence.
-window.addEventListener('beforeunload', ()=>{ if(LIVE_ON) endLiveBeacon(); });
+window.addEventListener('beforeunload', ()=>{ if(LIVE_ON) endLiveBeacon(); if(KARAOKE_ON) endKaraokeBeacon(); });
 function leaveApp(){
   if(LIVE_ON){ endLiveBeacon(); endLiveLocal(); } // end the live now — the reload would cut off a normal request, and the tile must not stay stuck
+  if(KARAOKE_ON){ endKaraokeBeacon(); endKaraokeLocal(); } // same for karaoke — the singer leaving ends her song at once
   const wasOwner=!!(ME&&ME.isOwner); TOKEN=null; ME=null; if(wasOwner){ localStorage.setItem('ls-left','1'); } else { localStorage.removeItem('ls-token'); } clearInterval(POLL); location.reload(); }
 function showTab(t){
   // one section at a time — guests see Chat + Call/Battle + Juegos (+ People if the owner lets them); anything else sends them back to the chat
@@ -990,7 +1047,7 @@ async function refresh(){
     STATE=r; ME=r.me; renderState(r); return;
   }
   const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN); if(!s){ clearInterval(POLL); TOKEN=null; ME=null; localStorage.removeItem('ls-token'); location.reload(); return; } ME=s;
-  STATE={ me:s, inviteCode: s.isOwner? d.inviteCode: undefined, chats:d.chats, messages:d.messages, people:d.sessions.filter(x=>x.status==='approved'), knocking: s.isOwner? d.sessions.filter(x=>x.status==='pending'): [], declined: s.isOwner? d.sessions.filter(x=>x.status==='declined'): [], playlist:d.playlist, dj:d.dj, folders: s.isOwner? (d.folders||[]) : [], inbox: s.isOwner? [...d.inbox].reverse(): [], inboxFolders: s.isOwner? (d.inboxFolders||[]) : [], privates: s.isOwner? [...(d.privates||[])].reverse(): [], rulesAccepted: !!(d.rulesAcceptances||[]).some(x=>x.sessionId===s.id), rulesAcceptances: s.isOwner? [...(d.rulesAcceptances||[])].reverse() : [], calls:d.calls, reactions:(d.reactions||[]).filter(x=>x.createdAt>Date.now()-10000), battle:d.battle||null, live:d.live||null, battleInvites:(d.battleInvites||[]).filter(x=>x.to===s.id||x.from===s.id), gameInvites:(d.gameInvites||[]).filter(x=>x.to===s.id||x.from===s.id), games:(d.games||[]).filter(g=>g.players.some(p=>p.id===s.id)), chatBg: d.chatBg ? d.chatBg.url : null, dailyPhrase:d.dailyPhrase||{text:''}, effect:d.effect||'chili', tabOrder:d.tabOrder||null, guestSeePeople:d.guestSeePeople!==false, guestSeeNowPlaying:d.guestSeeNowPlaying!==false, lights:d.lights||{on:true,color:'multi',speed:'medio'} };
+  STATE={ me:s, inviteCode: s.isOwner? d.inviteCode: undefined, chats:d.chats, messages:d.messages, people:d.sessions.filter(x=>x.status==='approved'), knocking: s.isOwner? d.sessions.filter(x=>x.status==='pending'): [], declined: s.isOwner? d.sessions.filter(x=>x.status==='declined'): [], playlist:d.playlist, dj:d.dj, folders: s.isOwner? (d.folders||[]) : [], inbox: s.isOwner? [...d.inbox].reverse(): [], inboxFolders: s.isOwner? (d.inboxFolders||[]) : [], privates: s.isOwner? [...(d.privates||[])].reverse(): [], rulesAccepted: !!(d.rulesAcceptances||[]).some(x=>x.sessionId===s.id), rulesAcceptances: s.isOwner? [...(d.rulesAcceptances||[])].reverse() : [], calls:d.calls, reactions:(d.reactions||[]).filter(x=>x.createdAt>Date.now()-10000), battle:d.battle||null, live:d.live||null, karaoke:d.karaoke||null, karaokeInvites:(d.karaokeInvites||[]).filter(x=>x.to===s.id||x.from===s.id), battleInvites:(d.battleInvites||[]).filter(x=>x.to===s.id||x.from===s.id), gameInvites:(d.gameInvites||[]).filter(x=>x.to===s.id||x.from===s.id), games:(d.games||[]).filter(g=>g.players.some(p=>p.id===s.id)), chatBg: d.chatBg ? d.chatBg.url : null, dailyPhrase:d.dailyPhrase||{text:''}, effect:d.effect||'chili', tabOrder:d.tabOrder||null, guestSeePeople:d.guestSeePeople!==false, guestSeeNowPlaying:d.guestSeeNowPlaying!==false, lights:d.lights||{on:true,color:'multi',speed:'medio'} };
   renderState(STATE);
 }
 function renderState(st){
@@ -1089,6 +1146,9 @@ function renderState(st){
   syncBattle(st.battle || null);
   // En vivo — the owner's live broadcast (guests watch, only she publishes)
   syncLive(st.live || null);
+  // Karaoke — one guest sings, everyone hears her (audio only)
+  renderKaraokeInvites(st);
+  syncKaraoke(st.karaoke || null);
   // Juegos — invites, versus games and the torta (solo games are local only)
   syncGames(st);
   // private 1:1 call (guest → owner only) + the guest's call button label
@@ -2018,7 +2078,7 @@ function lightTick(){
 // the colors changed but the symbols never showed). The stream runs on every
 // tab, including Temporada itself, so she sees them the second she picks a season.
 // The page theme (colors) and the floating symbols are the same one choice.
-const EFFECTS = { chili:'🌶️ Chili', primavera:'🌸 Primavera', verano:'☀️ Verano', otono:'🍂 Otoño', invierno:'❄️ Invierno', halloween:'🎃 Halloween', thanksgiving:'🦃 Thanksgiving', navidad:'🎄 Navidad', julio:'🎆 4 de Julio', none:'🚫 Ninguno' };
+const EFFECTS = { chili:'🌶️ Chili', primavera:'🌸 Primavera', verano:'☀️ Verano', otono:'🍂 Otoño', invierno:'❄️ Invierno', halloween:'🎃 Halloween', thanksgiving:'🦃 Thanksgiving', navidad:'🎄 Navidad', julio:'🎆 4 de Julio', anonuevo:'🥂 Año Nuevo', none:'🚫 Ninguno' };
 function effectLabel(e){
   if(!e) return EFFECTS.chili;
   if(e.indexOf('custom:')===0) return '✏️ ' + e.slice(7);
@@ -2080,6 +2140,15 @@ function spawnParticles(effect, count){
     } else if(effect==='thanksgiving'){
       s=document.createElement('span'); s.className='fxFall'; s.textContent=(Math.random()<0.5?'🍂':'🍁');
       s.style.fontSize=(22+Math.random()*12)+'px';
+    } else if(effect==='anonuevo'){
+      // golden confetti falls and rises calmly, like the other seasons (Tita, 2026-12-27: the old year entering the new)
+      // Tita, 2026-12-27: Lady Spice is gold and red, so just two or three pieces are red — not exaggerated
+      s=document.createElement('span');
+      const red = Math.random()<0.15; // ~2-3 red pieces among the gold on screen at once (6 per burst, 3 bursts alive)
+      const piece = red ? '🟥' : (Math.random()<0.5?'✨':'🎊');
+      if(Math.random()<0.5){ s.className='fxFall'; s.textContent=piece; }
+      else { s.className='fxEmoji slow'; s.textContent=piece; }
+      s.style.fontSize=(20+Math.random()*14)+'px';
     } else if(effect==='invierno'){
       s=document.createElement('span'); s.className='fxFall slow'; s.textContent='❄️';
       s.style.fontSize=(18+Math.random()*14)+'px'; s.style.opacity='0.95'; // bigger snow so white flakes show on the light chat background
@@ -2123,13 +2192,37 @@ function spawnAmbient(){
 // until she changes it (Christmas all December, Halloween all October);
 // sending a seasonal reaction never changes it. Applied on every state
 // refresh, so every phone inside (owner and guests) sees the same page.
-const SEASON_THEMES = { chili:'#4a0e18', halloween:'#3d1a5c', navidad:'#0b3d2e', thanksgiving:'#6b3410', otono:'#7a3b12', primavera:'#4a7a4f', verano:'#0e6ba8', invierno:'#1e5a8a', julio:'#a41220', custom:'#4a0e18' };
+const SEASON_THEMES = { chili:'#4a0e18', halloween:'#3d1a5c', navidad:'#0b3d2e', thanksgiving:'#6b3410', otono:'#7a3b12', primavera:'#4a7a4f', verano:'#0e6ba8', invierno:'#1e5a8a', julio:'#a41220', anonuevo:'#1a0f2e', custom:'#4a0e18' };
+// ----- Live New Year countdown (Año Nuevo season, Tita 2026-12-27): the year
+// and the time left until it arrives, ticking every second in big bold golden
+// digital numbers (military-style clock). The target is always January 1 of
+// next year, so the year updates itself — 2027 now, 2028 next year, and so on.
+// The timer only runs while the Año Nuevo season is picked.
+let CD_TIMER=null;
+function nextNewYear(){ const n=new Date(); return new Date(n.getFullYear()+1, 0, 1, 0, 0, 0); }
+function cdPad(n,l){ n=String(n); while(n.length<l) n='0'+n; return n; }
+function tickCountdown(){
+  const yEl=$('cdYear'); if(!yEl) return;
+  const target=nextNewYear();
+  let diff=Math.max(0, target.getTime()-Date.now());
+  const d=Math.floor(diff/86400000); diff-=d*86400000;
+  const h=Math.floor(diff/3600000); diff-=h*3600000;
+  const m=Math.floor(diff/60000); diff-=m*60000;
+  const s=Math.floor(diff/1000);
+  yEl.textContent=target.getFullYear();
+  $('cdD').textContent=cdPad(d,3); $('cdH').textContent=cdPad(h,2);
+  $('cdM').textContent=cdPad(m,2); $('cdS').textContent=cdPad(s,2);
+}
+function startCountdown(){ if(CD_TIMER) return; tickCountdown(); CD_TIMER=setInterval(tickCountdown,1000); }
+function stopCountdown(){ if(CD_TIMER){ clearInterval(CD_TIMER); CD_TIMER=null; } }
 function applySeasonTheme(effect){
   if(!effect) return;
   // the photo background + scrim come from CSS (body[data-season] .wrap)
   const base = effect.split(':')[0]; // 'custom:🎄' -> 'custom'
   if(base==='none') return; // no floaters — the page theme stays as it was
   if(!(base in SEASON_THEMES)) return;
+  // live New Year countdown: runs only while the Año Nuevo season is picked
+  if(base==='anonuevo') startCountdown(); else stopCountdown();
   document.body.dataset.season = base;
   const m = document.querySelector('meta[name="theme-color"]');
   if(m) m.content = SEASON_THEMES[base];
@@ -2376,7 +2469,7 @@ async function pollBattleSignals(){
     if(MODE==='server'){
       const r=await api('/api/signal?token='+encodeURIComponent(TOKEN)+'&since='+LAST_SIG_BATTLE);
       if(r.ok){ for(const s of r.signals){ LAST_SIG_BATTLE=Math.max(LAST_SIG_BATTLE,s.createdAt);
-        if(!s.data || s.data.hostMic || s.data.privCall || s.data.live) continue; // owner's voice-only mic, private calls and En vivo have their own connections
+        if(!s.data || s.data.hostMic || s.data.privCall || s.data.live || s.data.karaoke) continue; // owner's voice-only mic, private calls, En vivo and karaoke have their own connections
         if(s.from===(ME&&ME.id)) continue;
         if(s.type==='offer'){
           if(!BATTLE_PCS[s.from]){
@@ -2832,6 +2925,7 @@ async function toggleHostMic(){ stopChilis(); if(HOST_MIC_ON) endHostMic(); else
 async function startHostMic(){
   if(!ME || !ME.isOwner){ alert('Only the owner can use the host mic.'); return; }
   if(MODE!=='server'){ showMicStatus('The host mic needs the live server — it does not work in static mode.'); return; }
+  if(STATE && STATE.karaoke){ showMicStatus('Hay karaoke en vivo — termínalo primero para usar el micrófono.'); return; }
   try{
     HOST_STREAM = await navigator.mediaDevices.getUserMedia({audio:true, video:false});
     const peers = (STATE && STATE.people ? STATE.people : []).filter(p=>p.online && !p.isOwner);
@@ -2910,6 +3004,7 @@ function liveBlockedReason(){
   const battleLive = !!(STATE && STATE.battle && STATE.battle.participants && STATE.battle.participants.length >= 2);
   if(battleLive) return 'Hay una batalla en vivo — termínala primero para salir en vivo.';
   if(STATE && STATE.privateCall) return 'Hay una llamada privada — cuelga primero para salir en vivo.';
+  if(STATE && STATE.karaoke) return 'Hay karaoke en vivo — termínalo primero para salir en vivo.';
   if(HOST_MIC_ON) return 'Apaga el micrófono 🎙️ primero para salir en vivo.';
   return null;
 }
@@ -3060,6 +3155,182 @@ function syncLive(live){
   if(banner) banner.classList.remove('hidden');
   const v=$('liveVideo'); if(v) v.muted=false;
   if(!LIVE_WATCHING){ LIVE_WATCHING=true; LAST_SIG_LIVE=Date.now()-10000; pollLiveOffers(); } // look back a little, so an offer sent just before I saw the live is not missed
+}
+// ----- Karaoke: one guest sings, everyone hears her -----
+// Request → owner approves (like a battle invite) → the singer's mic goes
+// live to everyone inside (audio only). Signalling reuses /api/signal with
+// data.karaoke:true — the battle, host-mic, live and private-call pollers
+// ignore karaoke signals, and the karaoke pollers ignore theirs.
+function karaokeBlockedReason(ignoreKaraoke){
+  const battleLive = !!(STATE && STATE.battle && STATE.battle.participants && STATE.battle.participants.length >= 2);
+  if(battleLive) return 'Hay una batalla en vivo — termínala primero para cantar.';
+  if(STATE && STATE.privateCall) return 'Hay una llamada privada — cuelga primero para cantar.';
+  if(STATE && STATE.live) return 'Lady Spice está en vivo — espera a que termine para cantar.';
+  if(!ignoreKaraoke && STATE && STATE.karaoke) return 'Ya hay karaoke en vivo — espera a que termine.';
+  if(HOST_MIC_ON) return 'El micrófono 🎙️ está prendido — apágalo primero para cantar.';
+  return null;
+}
+async function requestKaraoke(){
+  if(!ME || ME.isOwner){ return; } // the owner does not request the mic — guests sing
+  if(MODE!=='server'){ $('karaokeStatus').textContent='El karaoke necesita la app en línea.'; return; }
+  const blocked = karaokeBlockedReason();
+  if(blocked){ $('karaokeStatus').textContent=blocked; return; }
+  const r = await api('/api/karaoke/request',{token:TOKEN});
+  if(!r.ok){ $('karaokeStatus').textContent=r.error||'No se pudo pedir el micrófono.'; return; }
+  $('karaokeStatus').textContent='Esperando que Lady Spice te apruebe para cantar…';
+  refresh();
+}
+async function respondKaraokeInvite(inviteId, accept){
+  if(MODE!=='server'){ return; }
+  if(accept && HOST_MIC_ON){ alert('Apaga el micrófono 🎙️ primero para aprobar el karaoke.'); return; }
+  const r = await api('/api/karaoke/respond',{token:TOKEN,inviteId,accept});
+  if(!r.ok){ alert(r.error||'No se pudo responder.'); return; }
+  refresh();
+}
+// singer side: publish my mic to every guest inside (audio only)
+async function startKaraokePublish(){
+  if(KARAOKE_ON || KARAOKE_STARTING) return;
+  const blocked = karaokeBlockedReason(true); // my own karaoke being live is expected here — skip that check
+  if(blocked){ endKaraoke(); const st=$('karaokeStatus'); if(st) st.textContent=blocked; return; }
+  KARAOKE_STARTING = true;
+  try{
+    KARAOKE_STREAM = await navigator.mediaDevices.getUserMedia({audio:true, video:false});
+  }catch(e){ KARAOKE_STARTING=false; const st=$('karaokeStatus'); if(st) st.textContent='No se pudo encender el micrófono: '+e.message+'. Permite el micrófono.'; return; }
+  KARAOKE_ON = true; KARAOKE_STARTING = false;
+  KARAOKE_ID = (STATE && STATE.karaoke && STATE.karaoke.id) || null;
+  LAST_SIG_KARAOKE = Date.now();
+  syncKaraokeOffers();
+  if(!KARAOKE_POLLING){ KARAOKE_POLLING=true; pollKaraokeSignals(); }
+}
+// Offer to every guest inside who has no connection yet — also the ones
+// who came in after she started singing (syncKaraoke calls this every poll).
+async function syncKaraokeOffers(){
+  if(!KARAOKE_ON || !KARAOKE_STREAM || MODE!=='server') return;
+  const peers=(STATE && STATE.people ? STATE.people : []).filter(p=>p.online && p.id!==(ME&&ME.id));
+  for(const peer of peers){
+    if(KARAOKE_PCS[peer.id]) continue;
+    const pc=new RTCPeerConnection();
+    KARAOKE_STREAM.getTracks().forEach(t=>pc.addTrack(t, KARAOKE_STREAM));
+    pc.onicecandidate=e=>{ if(e.candidate) api('/api/signal',{token:TOKEN,to:peer.id,type:'ice',data:{candidate:e.candidate,karaoke:true,karaokeId:KARAOKE_ID}}); };
+    KARAOKE_PCS[peer.id]=pc;
+    try{
+      const offer=await pc.createOffer(); await pc.setLocalDescription(offer);
+      await api('/api/signal',{token:TOKEN,to:peer.id,type:'offer',data:{type:offer.type,sdp:offer.sdp,karaoke:true,karaokeId:KARAOKE_ID}});
+    }catch(e){}
+  }
+}
+async function pollKaraokeSignals(){
+  if(!KARAOKE_ON){ KARAOKE_POLLING=false; return; }
+  try{
+    if(MODE==='server'){
+      const r=await api('/api/signal?token='+encodeURIComponent(TOKEN)+'&since='+LAST_SIG_KARAOKE);
+      if(r.ok){ for(const s of r.signals){ LAST_SIG_KARAOKE=Math.max(LAST_SIG_KARAOKE,s.createdAt);
+        if(!s.data || !s.data.karaoke) continue;
+        if(s.data.karaokeId && KARAOKE_ID && s.data.karaokeId!==KARAOKE_ID) continue; // an answer to an old karaoke — not this one
+        const pc=KARAOKE_PCS[s.from]; if(!pc) continue;
+        if(s.type==='answer'){ try{ await pc.setRemoteDescription(new RTCSessionDescription({type:s.data.type, sdp:s.data.sdp})); }catch(e){} }
+        else if(s.type==='ice'){ try{ await pc.addIceCandidate(new RTCIceCandidate(s.data.candidate)); }catch(e){} }
+      } }
+    }
+  }catch(e){}
+  setTimeout(pollKaraokeSignals, 2000);
+}
+function endKaraokeLocal(){
+  Object.values(KARAOKE_PCS).forEach(pc=>{ try{ pc.close(); }catch(e){} });
+  KARAOKE_PCS={};
+  if(KARAOKE_STREAM){ KARAOKE_STREAM.getTracks().forEach(t=>t.stop()); KARAOKE_STREAM=null; }
+  KARAOKE_ON=false; KARAOKE_ID=null; KARAOKE_POLLING=false; KARAOKE_STARTING=false;
+  closeKaraokeListen();
+  const st=$('karaokeStatus'); if(st) st.textContent='Nadie está cantando ahora.';
+}
+async function endKaraoke(){
+  if(MODE==='server'){
+    try{ await api('/api/signal',{token:TOKEN,to:'all',type:'karaokeOff',data:{karaoke:true}}); }catch(e){} // listeners close at once — no waiting for the 3s poll
+    try{ await api('/api/karaoke/end',{token:TOKEN}); }catch(e){}
+  }
+  endKaraokeLocal();
+  refresh();
+}
+function endKaraokeBeacon(){
+  if(MODE!=='server' || !TOKEN) return;
+  try{ navigator.sendBeacon('/api/karaoke/end', JSON.stringify({token:TOKEN})); }catch(e){}
+}
+// listener side: hear the singer (receive only — no mic published)
+async function pollKaraokeOffers(){
+  if(!KARAOKE_LISTENING) return;
+  try{
+    if(MODE==='server'){
+      const r=await api('/api/signal?token='+encodeURIComponent(TOKEN)+'&since='+LAST_SIG_KARAOKE);
+      if(r.ok){ for(const s of r.signals){ LAST_SIG_KARAOKE=Math.max(LAST_SIG_KARAOKE,s.createdAt);
+        if(!s.data || !s.data.karaoke) continue;
+        if(s.type==='karaokeOff'){ closeKaraokeListen(); continue; }
+        if(s.type==='offer'){
+          if(!STATE || !STATE.karaoke || (s.data.karaokeId && s.data.karaokeId!==STATE.karaoke.id)) continue; // offer for a karaoke that is already over, or an old one
+          try{
+            if(KARAOKE_IN_PC){ try{ KARAOKE_IN_PC.close(); }catch(e){} KARAOKE_IN_PC=null; } // a fresh offer (she re-entered) replaces the old connection
+            const pc=new RTCPeerConnection();
+            KARAOKE_IN_PC=pc;
+            pc.ontrack=e=>{ const a=$('karaokeAudio'); if(a) a.srcObject=e.streams[0]; };
+            pc.onicecandidate=e=>{ if(e.candidate) api('/api/signal',{token:TOKEN,to:s.from,type:'ice',data:{candidate:e.candidate,karaoke:true,karaokeId:s.data.karaokeId}}); };
+            await pc.setRemoteDescription(new RTCSessionDescription({type:s.data.type, sdp:s.data.sdp}));
+            const ans=await pc.createAnswer(); await pc.setLocalDescription(ans);
+            await api('/api/signal',{token:TOKEN,to:s.from,type:'answer',data:{type:ans.type,sdp:ans.sdp,karaoke:true,karaokeId:s.data.karaokeId}});
+          }catch(e){}
+        }
+        else if(s.type==='ice' && KARAOKE_IN_PC){ try{ await KARAOKE_IN_PC.addIceCandidate(new RTCIceCandidate(s.data.candidate)); }catch(e){} }
+      } }
+    }
+  }catch(e){}
+  setTimeout(pollKaraokeOffers, 2000);
+}
+function closeKaraokeListen(){
+  if(KARAOKE_IN_PC){ try{ KARAOKE_IN_PC.close(); }catch(e){} KARAOKE_IN_PC=null; }
+  const a=$('karaokeAudio'); if(a) a.srcObject=null;
+  KARAOKE_LISTENING=false;
+}
+function renderKaraokeInvites(st){
+  const box=$('karaokeInviteBox'); if(!box) return;
+  const meId = ME && ME.id;
+  let html='';
+  if(ME && ME.isOwner){
+    (st.karaokeInvites||[]).filter(x=>x.to===meId&&x.status==='pending').forEach(x=>{
+      html+='<div class="warn">🎤 <b>'+esc(x.fromName)+'</b> quiere cantar en el karaoke. <button class="btn small gold" onclick="respondKaraokeInvite(\''+x.id+'\',true)">Aprobar</button> <button class="btn small ghost" onclick="respondKaraokeInvite(\''+x.id+'\',false)">No</button></div>';
+    });
+  } else {
+    (st.karaokeInvites||[]).filter(x=>x.from===meId&&x.status==='pending').forEach(x=>{
+      html+='<div class="warn">🎤 Esperando que Lady Spice te apruebe para cantar…</div>';
+    });
+    (st.karaokeInvites||[]).filter(x=>x.from===meId&&x.status==='declined').forEach(x=>{
+      html+='<div class="warn">Lady Spice no aprobó el karaoke esta vez.</div>';
+    });
+  }
+  box.innerHTML=html;
+}
+function syncKaraoke(karaoke){
+  const isOwner = !!(ME && ME.isOwner);
+  const idle=$('karaokeIdle'), liveBox=$('karaokeLiveBox'), liveText=$('karaokeLiveText'), hint=$('karaokeHint'), stopBtn=$('karaokeStopBtn'), reqBtn=$('karaokeReqBtn'), statusEl=$('karaokeStatus');
+  if(!karaoke){
+    if(KARAOKE_ON) endKaraokeLocal(); // the server cleared it — clean up here too
+    if(KARAOKE_LISTENING) closeKaraokeListen();
+    if(idle) idle.classList.remove('hidden');
+    if(liveBox) liveBox.classList.add('hidden');
+    if(reqBtn) reqBtn.classList.toggle('hidden', !!isOwner);
+    if(statusEl) statusEl.textContent = isOwner ? 'Tus invitadas pueden pedir cantar — tú apruebas.' : 'Nadie está cantando ahora.';
+    return;
+  }
+  // a karaoke is live
+  const amSinger = !!(ME && karaoke.singerId===ME.id);
+  if(idle) idle.classList.add('hidden');
+  if(liveBox) liveBox.classList.remove('hidden');
+  if(liveText) liveText.textContent = amSinger ? '🎤 Estás cantando — todas te escuchan.' : '🎤 '+(karaoke.singerName||'Alguien')+' está cantando — escúchala.';
+  if(hint) hint.classList.toggle('hidden', !amSinger);
+  if(stopBtn) stopBtn.textContent = isOwner ? '⏹️ Terminar karaoke' : '⏹️ Dejar de cantar';
+  if(amSinger){
+    if(!KARAOKE_ON) startKaraokePublish(); // approved (or reloaded mid-song) — publish my mic
+    else syncKaraokeOffers(); // a guest who just came in gets an offer too
+  } else {
+    if(!KARAOKE_LISTENING){ KARAOKE_LISTENING=true; LAST_SIG_KARAOKE=Date.now()-10000; pollKaraokeOffers(); } // look back a little, so an offer sent just before I saw the karaoke is not missed
+  }
 }
 // ----- Private 1:1 call: a guest calls Lady Spice (NOT a battle) -----
 // One call at a time, just the two of them — other guests neither see nor

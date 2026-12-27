@@ -107,12 +107,19 @@ let db = {
   // inside. Guests only watch — they never publish.
   // {id, ownerId, startedAt} — one live at a time
   live: null,
+  // Karaoke: one guest sings at a time, everyone inside hears her live
+  // (audio only). A guest requests the mic, the owner approves (like a
+  // battle invite), and the song comes from DJ Music — a YouTube karaoke
+  // video with the lyrics on screen. {id, singerId, singerName, startedAt}
+  karaoke: null,
+  // karaokeInvites: {id, from, fromName, to (owner), status: pending|accepted|declined, createdAt, updatedAt}
+  karaokeInvites: [],
   // Private 1:1 call (guest → owner only, NOT a battle): one at a time.
   // {id, guestId, guestName, ownerId, withCamera, status: ringing|active, createdAt}
   privateCall: null,
   chatBg: { url: null, updatedAt: 0 }, // owner-set chat background photo (null = default Lady Spice photo)
   dailyPhrase: { text: '', updatedAt: 0 }, // the owner's phrase of the day
-  effect: 'chili', // seasonal chat effect everyone sees: chili|primavera|verano|otono|invierno|halloween|thanksgiving|navidad|julio|none (owner picks, default chili)
+  effect: 'chili', // seasonal chat effect everyone sees: chili|primavera|verano|otono|invierno|halloween|thanksgiving|navidad|julio|anonuevo|none (owner picks, default chili)
   tabOrder: null, // owner-set tab order from Ajustes (null = Chat, Call/Battle, People, Juegos, DJ Music, Invite, Privados, Guardados, Temporada, Limpiar chat)
   guestSeePeople: true, // guests see the People tab (owner picks in Ajustes)
   guestSeeNowPlaying: true, // guests see the Now playing bar with the song name, read-only (owner picks in Ajustes)
@@ -202,6 +209,35 @@ function pruneLive() {
   if (!db.live) return;
   const os = db.owner ? db.sessions.find(x => x.id === db.owner.sessionId) : null;
   if (!os || Date.now() - os.lastSeen > 45000) { db.live = null; save(); }
+}
+
+// Karaoke shares the air with En vivo, battles, private calls and the host
+// mic: only one of them talks at a time. The host mic lives only on the
+// owner's phone (no server state), so that half is checked client-side.
+function karaokeBlockedReason() {
+  if (db.live) return 'Lady Spice está en vivo — espera a que termine.';
+  if (db.battle && db.battle.participants && db.battle.participants.length >= 2) return 'Hay una batalla en vivo — termínala primero.';
+  if (db.privateCall && (db.privateCall.status === 'ringing' || db.privateCall.status === 'active')) return 'Hay una llamada privada — cuelga primero.';
+  if (db.karaoke) return 'Ya hay karaoke en vivo — espera a que termine.';
+  return null;
+}
+
+// Karaoke requests expire after 90 seconds without an answer (like battle
+// invites); accepted/declined linger 15s so the requester sees it. A
+// karaoke ends by itself if the singer or the owner goes quiet — the
+// singer's mic would otherwise stay stuck for the listeners.
+function pruneKaraoke() {
+  const now = Date.now();
+  let changed = false;
+  const before = (db.karaokeInvites || []).length;
+  db.karaokeInvites = (db.karaokeInvites || []).filter(x => x.status === 'pending' ? (now - x.createdAt < 90000) : (now - (x.updatedAt || x.createdAt) < 15000));
+  if (db.karaokeInvites.length !== before) changed = true;
+  if (db.karaoke) {
+    const singer = db.sessions.find(x => x.id === db.karaoke.singerId);
+    const os = db.owner ? db.sessions.find(x => x.id === db.owner.sessionId) : null;
+    if (!singer || now - singer.lastSeen > 120000 || !os || now - os.lastSeen > 45000) { db.karaoke = null; changed = true; }
+  }
+  if (changed) save();
 }
 
 // ----- Juegos: finish a versus game and prune old game state -----
@@ -426,6 +462,8 @@ const server = http.createServer(async (req, res) => {
     }
     db.battleInvites = db.battleInvites.filter(x => x.to !== t.id && x.from !== t.id);
     if (db.privateCall && db.privateCall.guestId === t.id) db.privateCall = null;
+    if (db.karaoke && db.karaoke.singerId === t.id) db.karaoke = null; // she was singing — the karaoke ends with her
+    db.karaokeInvites = (db.karaokeInvites || []).filter(x => x.to !== t.id && x.from !== t.id);
     db.gameInvites = db.gameInvites.filter(x => x.to !== t.id && x.from !== t.id);
     db.rulesAcceptances = (db.rulesAcceptances || []).filter(x => x.sessionId !== t.id); // their private game-rules acceptance record goes too
     for (const g of db.games) {
@@ -471,6 +509,7 @@ const server = http.createServer(async (req, res) => {
     const ownerView = s.isOwner;
     pruneBattles();
     pruneLive();
+    pruneKaraoke(); // karaoke requests expire; a karaoke ends if the singer or the owner goes quiet
     pruneGames(); // game invites expire, versus games finish on their own timer
     pruneMessages(); // old messages vanish on their own — only the last 25 per chat stay
     return send(res, 200, {
@@ -490,6 +529,8 @@ const server = http.createServer(async (req, res) => {
       reactions: db.reactions.filter(x => x.createdAt > Date.now() - 10000),
       battle: db.battle,
       live: db.live, // owner broadcast — everyone sees it, only the owner publishes
+      karaoke: db.karaoke, // one guest singing live — everyone hears her; only she publishes
+      karaokeInvites: (db.karaokeInvites || []).filter(x => (x.to === s.id || x.from === s.id)),
       battleInvites: db.battleInvites.filter(x => (x.to === s.id || x.from === s.id)),
       // Juegos: only my own invites, and only the versus games I play in
       gameInvites: db.gameInvites.filter(x => (x.to === s.id || x.from === s.id)),
@@ -780,6 +821,7 @@ const server = http.createServer(async (req, res) => {
     const to = db.sessions.find(x => x.id === b.to && x.status === 'approved');
     if (!to || to.id === s.id) return send(res, 400, { ok: false, error: 'That person is not inside right now.' });
     pruneBattles();
+    if (db.karaoke) return send(res, 400, { ok: false, error: 'Hay karaoke en vivo — espera a que termine para batallar.' });
     const inBattle = db.battle && db.battle.participants.some(x => x.id === s.id);
     const n = db.battle ? db.battle.participants.length : 0;
     if (inBattle && n >= 8) return send(res, 400, { ok: false, error: 'The battle is full (8 people max).' });
@@ -796,6 +838,7 @@ const server = http.createServer(async (req, res) => {
     pruneBattles();
     const inv = db.battleInvites.find(x => x.id === b.inviteId && x.to === s.id && x.status === 'pending');
     if (!inv) return send(res, 404, { ok: false, error: 'That invite is gone.' });
+    if (b.accept && db.karaoke) { inv.status = 'declined'; inv.updatedAt = Date.now(); save(); return send(res, 400, { ok: false, error: 'Hay karaoke en vivo — espera a que termine para batallar.' }); }
     inv.status = b.accept ? 'accepted' : 'declined'; inv.updatedAt = Date.now();
     if (b.accept && db.battle) {
       if (db.battle.participants.length >= 8) { inv.status = 'declined'; save(); return send(res, 400, { ok: false, error: 'The battle is full (8 people max).' }); }
@@ -807,6 +850,7 @@ const server = http.createServer(async (req, res) => {
     const b = await readBody(req); const s = sessionOf(b.token);
     if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
     if (!db.battle) return send(res, 400, { ok: false, error: 'No battle live right now.' });
+    if (db.karaoke) return send(res, 400, { ok: false, error: 'Hay karaoke en vivo — espera a que termine.' });
     if (db.battle.participants.length >= 8) return send(res, 400, { ok: false, error: 'The battle is full (8 people max).' });
     if (!db.battle.participants.some(x => x.id === s.id)) db.battle.participants.push({ id: s.id, name: s.name, isOwner: s.isOwner });
     save(); return send(res, 200, { ok: true, battle: db.battle });
@@ -828,6 +872,7 @@ const server = http.createServer(async (req, res) => {
     const b = await readBody(req);
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can go live.' });
     if (db.live) return send(res, 200, { ok: true, live: db.live }); // already live (page reloaded) — resume publishing it
+    if (db.karaoke) return send(res, 400, { ok: false, error: 'Hay karaoke en vivo — termínalo primero para salir en vivo.' });
     if (db.battle && db.battle.participants && db.battle.participants.length >= 2) return send(res, 400, { ok: false, error: 'Hay una batalla en vivo — termínala primero para salir en vivo.' });
     if (db.privateCall && (db.privateCall.status === 'ringing' || db.privateCall.status === 'active')) return send(res, 400, { ok: false, error: 'Hay una llamada privada — cuelga primero para salir en vivo.' });
     const s = sessionOf(b.token);
@@ -838,6 +883,52 @@ const server = http.createServer(async (req, res) => {
     const b = await readBody(req);
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can end the live.' });
     db.live = null; save();
+    return send(res, 200, { ok: true });
+  }
+
+  // ----- Karaoke: one guest sings, everyone inside hears her live -----
+  // A guest taps "Quiero cantar" → the owner approves (like a battle
+  // invite) → the singer's mic goes live to everyone (audio only, same
+  // one-to-many WebRTC pattern as En vivo / the host mic). The song comes
+  // from DJ Music: the owner picks a YouTube karaoke video with the lyrics
+  // on screen, which guests already see and hear. One singer at a time;
+  // the owner or the singer can stop it at any moment.
+  if (p === '/api/karaoke/request' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    if (s.isOwner) return send(res, 400, { ok: false, error: 'The owner does not request the mic — guests sing.' });
+    pruneKaraoke();
+    const blocked = karaokeBlockedReason();
+    if (blocked) return send(res, 400, { ok: false, error: blocked });
+    const pending = (db.karaokeInvites || []).find(x => x.status === 'pending');
+    if (pending) return send(res, 400, { ok: false, error: 'Alguien ya pidió cantar — espera tu turno.' });
+    const ownerId = db.owner ? db.owner.sessionId : null;
+    if (!ownerId) return send(res, 400, { ok: false, error: 'Lady Spice is not inside right now.' });
+    const inv = { id: uid('kinv_'), from: s.id, fromName: s.name, to: ownerId, status: 'pending', createdAt: Date.now(), updatedAt: Date.now() };
+    db.karaokeInvites.push(inv); save();
+    return send(res, 200, { ok: true, invite: inv });
+  }
+  if (p === '/api/karaoke/respond' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can approve karaoke.' });
+    pruneKaraoke();
+    const inv = (db.karaokeInvites || []).find(x => x.id === b.inviteId && x.to === s.id && x.status === 'pending');
+    if (!inv) return send(res, 404, { ok: false, error: 'That request is gone.' });
+    if (!b.accept) { inv.status = 'declined'; inv.updatedAt = Date.now(); save(); return send(res, 200, { ok: true, invite: inv, declined: true }); }
+    const blocked = karaokeBlockedReason();
+    if (blocked) { inv.status = 'declined'; inv.updatedAt = Date.now(); save(); return send(res, 400, { ok: false, error: blocked }); }
+    const singer = db.sessions.find(x => x.id === inv.from && x.status === 'approved');
+    if (!singer) { inv.status = 'declined'; inv.updatedAt = Date.now(); save(); return send(res, 400, { ok: false, error: 'That person is not inside anymore.' }); }
+    inv.status = 'accepted'; inv.updatedAt = Date.now();
+    db.karaoke = { id: uid('kara_'), singerId: singer.id, singerName: singer.name, startedAt: Date.now() };
+    save(); return send(res, 200, { ok: true, invite: inv, karaoke: db.karaoke });
+  }
+  if (p === '/api/karaoke/end' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    if (!db.karaoke) return send(res, 200, { ok: true });
+    if (!s.isOwner && db.karaoke.singerId !== s.id) return send(res, 403, { ok: false, error: 'Only the singer or the owner can stop the karaoke.' });
+    db.karaoke = null; save();
     return send(res, 200, { ok: true });
   }
 
@@ -952,7 +1043,7 @@ const server = http.createServer(async (req, res) => {
   if (p === '/api/effect' && req.method === 'POST') {
     const b = await readBody(req);
     if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can change the effect.' });
-    const ok = ['chili', 'primavera', 'verano', 'otono', 'invierno', 'halloween', 'thanksgiving', 'navidad', 'julio', 'none', 'leaves', 'snow', 'fireworks'];
+    const ok = ['chili', 'primavera', 'verano', 'otono', 'invierno', 'halloween', 'thanksgiving', 'navidad', 'julio', 'anonuevo', 'none', 'leaves', 'snow', 'fireworks'];
     let eff = String(b.effect || '');
     if (eff.indexOf('custom:') === 0) {
       const t = eff.slice(7).trim();
@@ -1007,6 +1098,7 @@ const server = http.createServer(async (req, res) => {
     if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
     if (s.isOwner) return send(res, 403, { ok: false, error: 'The owner does not call herself.' });
     if (db.privateCall) return send(res, 200, { ok: false, busy: true });
+    if (db.karaoke) return send(res, 400, { ok: false, error: 'Hay karaoke en vivo — espera a que termine.' });
     const call = { id: uid('pcall_'), guestId: s.id, guestName: s.name, ownerId: db.owner ? db.owner.sessionId : null, withCamera: !!b.withCamera, status: 'ringing', createdAt: Date.now() };
     db.privateCall = call; save();
     return send(res, 200, { ok: true, call });
