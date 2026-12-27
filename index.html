@@ -456,7 +456,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
     <!-- Game rules modal: the exact rules, dark + gold/red like Lady Spice.
          Guests tap "✅ Acepto las reglas" and their acceptance is saved
          privately for the owner only — nothing is posted in the public chat. -->
-    <div id="rulesModal" class="hidden" style="position:fixed;inset:0;z-index:999;background:rgba(20,5,8,.82);display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)closeRulesModal()">
+    <div id="rulesModal" class="hidden" style="position:fixed;inset:0;z-index:999;background:rgba(20,5,8,.82);display:flex;align-items:center;justify-content:center;padding:16px" onclick="rulesBackdropClick(event)">
       <div style="background:#1a0d0d;border:2px solid #e8b64c;border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;color:#f5e6c8">
         <h2 style="color:#f5d67a;margin:0 0 4px">📜 Reglas del juego — Lady Spice</h2>
         <p style="margin:0 0 10px">El juego es limpio. Para jugar, acepta estas reglas:</p>
@@ -474,7 +474,8 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
         </div>
         <p id="rulesAcceptedNote" class="hidden" style="margin:0 0 8px;color:#7ee2a0;font-weight:700">✅ Ya aceptaste las reglas. ¡Gracias!</p>
         <p id="rulesThanksNote" class="hidden" style="margin:0 0 8px;color:#7ee2a0;font-weight:700">¡Gracias! Tu aceptación quedó guardada.</p>
-        <button class="btn ghost" style="width:100%;margin:0" onclick="closeRulesModal()">Cerrar</button>
+        <button class="btn ghost" id="rulesCloseBtn" style="width:100%;margin:0" onclick="closeRulesModal()">Cerrar</button>
+        <button class="btn ghost hidden" id="rulesLeaveBtn" style="width:100%;margin:8px 0 0" onclick="leaveApp()">🚪 Salir sin entrar</button>
       </div>
     </div>
 
@@ -911,7 +912,39 @@ function applyVisibility(){
   // tabbed layout: guests see the Chat + Call/Battle + People tabs; owner-only tabs hide for guests
   $('main').classList.toggle('guest', !(ME && ME.isOwner));
 }
-function openMain(){
+// ----- Entry rules gate: before a guest enters, she reads the game rules
+// and accepts them — the chat does NOT open and the welcome voice does NOT
+// play until she does. The owner never sees the gate; a guest who already
+// accepted skips it and goes straight in (her acceptance is already saved
+// in the owner's private gallery). Closing the gate without accepting leaves
+// her outside the chat — she can knock again and try again.
+let RULES_GATE = false; // the rules modal is open as the entry gate right now
+async function openMain(){
+  if(ME && !ME.isOwner && !RULES_ACCEPTED){
+    if(!(await fetchRulesAccepted())){ showRulesGate(); return; }
+    RULES_ACCEPTED = true;
+  }
+  enterMain();
+}
+async function fetchRulesAccepted(){
+  // one state read before entry: the server (or the local store) already
+  // knows whether this guest accepted the game rules
+  try{
+    if(MODE==='server'){
+      const r = await api('/api/state?token='+encodeURIComponent(TOKEN));
+      if(r.ok) return !!r.rulesAccepted;
+      return false;
+    }
+    const d = localInit();
+    return !!(d.rulesAcceptances||[]).some(x=>x.sessionId===TOKEN);
+  }catch(e){ return false; }
+}
+function showRulesGate(){
+  // the chat stays closed behind the rules — no welcome, no music, no poll
+  RULES_GATE = true;
+  openRulesModal(true);
+}
+function enterMain(){
   $('gate').classList.add('hidden'); $('main').classList.remove('hidden');
   $('meLine').textContent = ((ME && ME.isOwner) ? '' : (ME? ME.name+' · ' : '')) + '18+ · Adults only' + (ME && ME.isOwner ? ' · Owner' : ''); // owner line drops the repeated 'Lady Spice · ' so the full name fits in the one-row header (Tita, 2026-12-10)
   MUSIC_HOLD_UNTIL = Date.now() + 45000; // safety cap only — the hold lifts the moment the welcome actually ends, so the music starts by itself right after it
@@ -1125,16 +1158,22 @@ function updateRulesBtn(){
   const b=$('rulesBtn'); if(!b) return;
   b.textContent = RULES_ACCEPTED ? '📜 Reglas del juego ✅' : '📜 Reglas del juego';
 }
-function openRulesModal(){
+function openRulesModal(gate){
   const m=$('rulesModal'); if(!m) return;
   const isOwner = !!(ME && ME.isOwner);
   // the owner reads the rules but never accepts her own rules
   $('rulesAcceptArea').classList.toggle('hidden', isOwner || RULES_ACCEPTED);
   $('rulesAcceptedNote').classList.toggle('hidden', !(RULES_ACCEPTED && !isOwner));
   $('rulesThanksNote').classList.add('hidden');
+  // as the entry gate there is no way past the rules except accepting or
+  // leaving: no "Cerrar", no closing by tapping the backdrop — only "Salir"
+  if(gate){ RULES_GATE = true; }
+  const closeBtn=$('rulesCloseBtn'); if(closeBtn) closeBtn.classList.toggle('hidden', RULES_GATE);
+  const leaveBtn=$('rulesLeaveBtn'); if(leaveBtn) leaveBtn.classList.toggle('hidden', !RULES_GATE);
   m.classList.remove('hidden');
 }
-function closeRulesModal(){ const m=$('rulesModal'); if(m) m.classList.add('hidden'); }
+function rulesBackdropClick(ev){ if(ev && ev.target && ev.target.id==='rulesModal' && !RULES_GATE) closeRulesModal(); }
+function closeRulesModal(){ if(RULES_GATE) return; const m=$('rulesModal'); if(m) m.classList.add('hidden'); }
 async function acceptRules(){
   if(!ME || ME.isOwner) return;
   if(RULES_ACCEPTED){ openRulesModal(); return; } // already accepted — just show the note
@@ -1152,6 +1191,9 @@ async function acceptRules(){
   $('rulesAcceptArea').classList.add('hidden');
   $('rulesThanksNote').classList.remove('hidden');
   updateRulesBtn();
+  // accepted at the gate: the door opens — the chat opens and the welcome
+  // plays now (accepting was itself the tap, so the welcome can play)
+  if(RULES_GATE){ RULES_GATE=false; closeRulesModal(); openMain(); return; }
   refresh();
 }
 // Owner-only private gallery (Ajustes → "Información privada"): who accepted
