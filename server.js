@@ -79,6 +79,11 @@ let db = {
   // person as shown in chat; the owner's is "Lady Spice"), plus custom
   // folders the owner creates. {id, name, kind: sender|custom}
   inboxFolders: [],
+  // Game rules acceptances — PRIVATE, owner only (like the safety inbox, but
+  // its own gallery just for the game): {id, sessionId, name, text, createdAt}.
+  // A guest's acceptance is NEVER posted in the public chat — only Tita sees
+  // this list, in Ajustes under "Información privada".
+  rulesAcceptances: [],
   privates: [],           // {id, sender, senderId, text, mediaUrl, mediaName, kind, createdAt} — guest → owner ONLY, never in the public chat, never sent to any guest
   signals: [],            // {id, to, from, type, data, createdAt} — WebRTC signalling
   calls: [],              // {id, chatId, kind: call|battle, by, status, createdAt}
@@ -123,6 +128,10 @@ function save() {
   saveTimer = setTimeout(() => { try { fs.writeFileSync(DATA_FILE, JSON.stringify(db, null, 2)); } catch (e) { console.error('save failed', e.message); } }, 200);
 }
 load();
+// Game rules acceptances migration: old data.json files have none.
+(function migrateRulesAcceptances() {
+  if (!Array.isArray(db.rulesAcceptances)) { db.rulesAcceptances = []; save(); }
+})();
 // Seasonal effect names: the first version used leaves/snow/fireworks —
 // those map to the season names now (otono/invierno/julio).
 const EFFECT_ALIASES = { leaves: 'otono', snow: 'invierno', fireworks: 'julio' };
@@ -397,10 +406,62 @@ const server = http.createServer(async (req, res) => {
     return send(res, 200, { ok: true, session: publicSession(s) });
   }
 
+  // POST /api/session/remove — the owner removes a guest completely: their
+  // session is deleted, so they lose access at once (their next poll gets
+  // 403 and their phone drops back to the gate) and their name leaves the
+  // People list for good. They can only come back by knocking again, and
+  // the owner can decline that knock. The owner can never remove herself.
+  if (p === '/api/session/remove' && req.method === 'POST') {
+    const b = await readBody(req);
+    if (!isOwner(b.token)) return send(res, 403, { ok: false, error: 'Only the owner can remove people.' });
+    const t = sessionOf(b.sessionId);
+    if (!t) return send(res, 404, { ok: false, error: 'That person is not in the chat anymore.' });
+    if (t.isOwner) return send(res, 400, { ok: false, error: 'You cannot remove yourself.' });
+    db.sessions = db.sessions.filter(x => x.id !== t.id);
+    // clean up anything the removed guest was part of, so nothing keeps a ghost
+    if (db.battle) {
+      db.battle.participants = db.battle.participants.filter(x => x.id !== t.id);
+      const hasLiveInvite = db.battleInvites.some(x => x.status === 'pending' && db.battle.participants.some(p => p.id === x.from));
+      if (db.battle.participants.length <= 1 && !hasLiveInvite) db.battle = null;
+    }
+    db.battleInvites = db.battleInvites.filter(x => x.to !== t.id && x.from !== t.id);
+    if (db.privateCall && db.privateCall.guestId === t.id) db.privateCall = null;
+    db.gameInvites = db.gameInvites.filter(x => x.to !== t.id && x.from !== t.id);
+    db.rulesAcceptances = (db.rulesAcceptances || []).filter(x => x.sessionId !== t.id); // their private game-rules acceptance record goes too
+    for (const g of db.games) {
+      if (g.status === 'playing' && g.players.some(x => x.id === t.id)) {
+        const other = g.players.find(x => x.id !== t.id);
+        g.status = 'finished'; g.draw = false; g.winnerId = other ? other.id : null; g.loserId = t.id; g.finishedAt = Date.now(); g.updatedAt = Date.now();
+      }
+    }
+    save();
+    return send(res, 200, { ok: true });
+  }
+
   if (p === '/api/heartbeat' && req.method === 'POST') {
     const b = await readBody(req); const s = sessionOf(b.token);
     if (s && s.status === 'approved') { s.lastSeen = Date.now(); save(); }
     return send(res, 200, { ok: true });
+  }
+
+  // ----- Game rules acceptance: PRIVATE, owner only. A guest taps
+  // "✅ Acepto las reglas" in the rules modal and her acceptance is saved
+  // automatically to a private gallery only the owner sees (Ajustes →
+  // "Información privada"). It is NEVER posted in the public chat, and no
+  // guest ever sees another guest's acceptance. One acceptance per guest —
+  // tapping again returns the same record, never a duplicate. The owner
+  // never accepts her own rules.
+  const RULES_ACCEPT_TEXT = 'Acepto las reglas. Mi mensaje es legal, no tiene racismo, discriminación ni amenazas, y le pido a Lady Spice que lo mande por mí.';
+  if (p === '/api/rules/accept' && req.method === 'POST') {
+    const b = await readBody(req); const s = sessionOf(b.token);
+    if (!s || s.status !== 'approved') return send(res, 403, { ok: false, error: 'Not approved.' });
+    if (s.isOwner) return send(res, 400, { ok: false, error: 'The owner does not accept her own rules.' });
+    if (!Array.isArray(db.rulesAcceptances)) db.rulesAcceptances = [];
+    const existing = db.rulesAcceptances.find(x => x.sessionId === s.id);
+    if (existing) return send(res, 200, { ok: true, already: true, acceptance: existing });
+    const acceptance = { id: uid('ra_'), sessionId: s.id, name: s.name, text: RULES_ACCEPT_TEXT, createdAt: Date.now() };
+    db.rulesAcceptances.push(acceptance); save();
+    return send(res, 200, { ok: true, already: false, acceptance });
   }
 
   if (p === '/api/state' && req.method === 'GET') {
@@ -423,6 +484,8 @@ const server = http.createServer(async (req, res) => {
       inbox: ownerView ? db.inbox.slice(-200).reverse() : [],
       inboxFolders: ownerView ? db.inboxFolders : [], // Guardados folders are owner-only
       privates: ownerView ? db.privates.slice(-200).reverse() : [], // guest → owner only; guests always get an empty list
+      rulesAccepted: !!(Array.isArray(db.rulesAcceptances) && db.rulesAcceptances.some(x => x.sessionId === s.id)), // I already accepted the game rules (my own phone only)
+      rulesAcceptances: ownerView ? (db.rulesAcceptances || []).slice(-200).reverse() : [], // PRIVATE gallery — owner only; guests always get an empty list
       calls: db.calls.slice(-10),
       reactions: db.reactions.filter(x => x.createdAt > Date.now() - 10000),
       battle: db.battle,

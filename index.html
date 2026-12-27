@@ -397,6 +397,7 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       <div id="phraseBox" class="hidden"></div>
       <div id="liveBanner" class="hidden" style="margin:8px 0;padding:10px 12px;background:#b00020;color:#fff;border-radius:12px;font-weight:700;cursor:pointer" onclick="showTab('call')">🔴 EN VIVO — Lady Spice está en vivo · <span style="text-decoration:underline">Ver en vivo</span></div>
       <div id="incomingCallBox" class="hidden"></div>
+      <div style="padding:8px 10px 0"><button class="btn small gold" id="rulesBtn" style="margin:0" onclick="openRulesModal()">📜 Reglas del juego</button></div>
       <div id="messages"></div>
       <div id="battlePicker" class="hidden" style="padding:0 10px 8px"><div class="small" style="margin:6px 0">Invite someone to a video battle:</div><div id="battlePickerList" class="row"></div></div>
       <div id="editBar" class="hidden" style="padding:6px 10px 0"><span class="small">✏️ Editando tu mensaje</span> <button class="btn small ghost" style="margin:0" onclick="cancelEdit()">✕ Cancelar</button></div>
@@ -451,6 +452,31 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
         </div>
       </div>
     </section>
+
+    <!-- Game rules modal: the exact rules, dark + gold/red like Lady Spice.
+         Guests tap "✅ Acepto las reglas" and their acceptance is saved
+         privately for the owner only — nothing is posted in the public chat. -->
+    <div id="rulesModal" class="hidden" style="position:fixed;inset:0;z-index:999;background:rgba(20,5,8,.82);display:flex;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)closeRulesModal()">
+      <div style="background:#1a0d0d;border:2px solid #e8b64c;border-radius:16px;padding:20px;max-width:520px;width:100%;max-height:85vh;overflow-y:auto;color:#f5e6c8">
+        <h2 style="color:#f5d67a;margin:0 0 4px">📜 Reglas del juego — Lady Spice</h2>
+        <p style="margin:0 0 10px">El juego es limpio. Para jugar, acepta estas reglas:</p>
+        <ol style="margin:0 0 12px;padding-left:22px;line-height:1.5">
+          <li>Tu mensaje tiene que ser legal y normal. Nada fuera de lo normal.</li>
+          <li>No se manda ningún mensaje con racismo, discriminación o amenazas. Si tu mensaje tiene una de esas tres cosas, no se manda y se ignora por completo.</li>
+          <li>Tú me pides que yo mande el mensaje por ti, en secreto, como Lady Spice.</li>
+          <li>Tu primer mensaje es gratis, para que compruebes que soy real. A partir del segundo mensaje, el costo es de dos dólares por Cash App. Una vez enviado, no es reembolsado.</li>
+        </ol>
+        <p style="margin:0 0 4px">Para jugar, copia y manda este mensaje:</p>
+        <p style="margin:0 0 12px;background:#2b1214;border:1px solid #e8b64c;border-radius:10px;padding:10px;font-style:italic">“Acepto las reglas. Mi mensaje es legal, no tiene racismo, discriminación ni amenazas, y le pido a Lady Spice que lo mande por mí.”</p>
+        <p class="small" style="margin:0 0 14px;color:#d9c49a">Tu aceptación queda guardada en privado, solo para Lady Spice.</p>
+        <div id="rulesAcceptArea">
+          <button class="btn gold" id="rulesAcceptBtn" style="width:100%;margin:0 0 8px" onclick="acceptRules()">✅ Acepto las reglas</button>
+        </div>
+        <p id="rulesAcceptedNote" class="hidden" style="margin:0 0 8px;color:#7ee2a0;font-weight:700">✅ Ya aceptaste las reglas. ¡Gracias!</p>
+        <p id="rulesThanksNote" class="hidden" style="margin:0 0 8px;color:#7ee2a0;font-weight:700">¡Gracias! Tu aceptación quedó guardada.</p>
+        <button class="btn ghost" style="width:100%;margin:0" onclick="closeRulesModal()">Cerrar</button>
+      </div>
+    </div>
 
     <section id="tab-season" class="hidden ownerOnly">
       <h2>🍂 Temporada y fondo</h2>
@@ -515,6 +541,9 @@ video.self,video.peer{width:100%;border-radius:12px;background:#000;aspect-ratio
       <p class="small">Cuando alguien toque para entrar, te llega un aviso al teléfono aunque la app esté cerrada, para que la abras y lo apruebes. Solo funciona con la app en línea.</p>
       <div class="row"><button class="btn small gold" id="pushBtn" style="margin:0" onclick="togglePush()">🔔 Avisarme cuando alguien toque</button></div>
       <p class="small" id="pushStatus">Avisos apagados.</p>
+      <h2>🔒 Información privada — Reglas del juego</h2>
+      <p class="small">Solo tú ves esto. Cada persona que acepta las reglas del juego queda guardada aquí con su nombre, la fecha y la hora, y lo que aceptó. Nadie más lo puede ver.</p>
+      <div id="rulesList"><p class="small">Nadie ha aceptado las reglas todavía.</p></div>
       <h2>Temporada y fondo</h2>
       <p class="small">La temporada, la foto de fondo y la frase del día se cambian en la pestaña Temporada.</p>
       <div class="row"><button class="btn small gold" style="margin:0" onclick="showTab('season')">🍂 Ir a Temporada y fondo</button></div>
@@ -685,7 +714,7 @@ function defaultFolders(){ return [
 ]; }
 function localInit(){
   let d = localLoad();
-  if(!d){ d = { owner:null, inviteCode:null, sessions:[], chats:[{id:'main',name:'Main Chat',createdAt:Date.now()}], messages:[], playlist:[], folders:defaultFolders(), dj:{currentSongId:null,playing:false}, inbox:[], inboxFolders:[], privates:[], calls:[], battleInvites:[], battle:null, live:null, gameInvites:[], games:[], chatBg:{url:null,updatedAt:0}, dailyPhrase:{text:'',updatedAt:0}, effect:'chili', tabOrder:null, guestSeePeople:true, guestSeeNowPlaying:true, lights:{on:true,color:'multi',speed:'medio'} }; localSave(d); }
+  if(!d){ d = { owner:null, inviteCode:null, sessions:[], chats:[{id:'main',name:'Main Chat',createdAt:Date.now()}], messages:[], playlist:[], folders:defaultFolders(), dj:{currentSongId:null,playing:false}, inbox:[], inboxFolders:[], privates:[], calls:[], battleInvites:[], battle:null, live:null, gameInvites:[], games:[], rulesAcceptances:[], chatBg:{url:null,updatedAt:0}, dailyPhrase:{text:'',updatedAt:0}, effect:'chili', tabOrder:null, guestSeePeople:true, guestSeeNowPlaying:true, lights:{on:true,color:'multi',speed:'medio'} }; localSave(d); }
   // migration: old local data has no folders, and old songs have no folderId —
   // existing songs move into "General" automatically, nothing is lost
   let changed=false;
@@ -696,6 +725,9 @@ function localInit(){
   // its sender's folder (named after the person; the owner's is "Lady Spice")
   if(!Array.isArray(d.inboxFolders)) { d.inboxFolders=[]; changed=true; }
   d.inbox.forEach(item=>{ if(!item.folderId || !d.inboxFolders.find(f=>f.id===item.folderId)){ item.folderId=guardSenderFolder(d, item).id; changed=true; } });
+  // Game rules acceptances migration: old local data has none — the private
+  // gallery starts empty, nothing is lost
+  if(!Array.isArray(d.rulesAcceptances)){ d.rulesAcceptances=[]; changed=true; }
   if(changed) localSave(d);
   return d;
 }
@@ -921,11 +953,11 @@ async function refresh(){
   if(!TOKEN) return;
   if(MODE==='server'){
     const r = await api('/api/state?token='+encodeURIComponent(TOKEN));
-    if(!r.ok){ return; }
+    if(!r.ok){ clearInterval(POLL); TOKEN=null; ME=null; localStorage.removeItem('ls-token'); location.reload(); return; } // my session is gone (the owner removed me) — back to the gate
     STATE=r; ME=r.me; renderState(r); return;
   }
-  const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN); if(!s) return; ME=s;
-  STATE={ me:s, inviteCode: s.isOwner? d.inviteCode: undefined, chats:d.chats, messages:d.messages, people:d.sessions.filter(x=>x.status==='approved'), knocking: s.isOwner? d.sessions.filter(x=>x.status==='pending'): [], declined: s.isOwner? d.sessions.filter(x=>x.status==='declined'): [], playlist:d.playlist, dj:d.dj, folders: s.isOwner? (d.folders||[]) : [], inbox: s.isOwner? [...d.inbox].reverse(): [], inboxFolders: s.isOwner? (d.inboxFolders||[]) : [], privates: s.isOwner? [...(d.privates||[])].reverse(): [], calls:d.calls, reactions:(d.reactions||[]).filter(x=>x.createdAt>Date.now()-10000), battle:d.battle||null, live:d.live||null, battleInvites:(d.battleInvites||[]).filter(x=>x.to===s.id||x.from===s.id), gameInvites:(d.gameInvites||[]).filter(x=>x.to===s.id||x.from===s.id), games:(d.games||[]).filter(g=>g.players.some(p=>p.id===s.id)), chatBg: d.chatBg ? d.chatBg.url : null, dailyPhrase:d.dailyPhrase||{text:''}, effect:d.effect||'chili', tabOrder:d.tabOrder||null, guestSeePeople:d.guestSeePeople!==false, guestSeeNowPlaying:d.guestSeeNowPlaying!==false, lights:d.lights||{on:true,color:'multi',speed:'medio'} };
+  const d=localInit(); const s=d.sessions.find(x=>x.id===TOKEN); if(!s){ clearInterval(POLL); TOKEN=null; ME=null; localStorage.removeItem('ls-token'); location.reload(); return; } ME=s;
+  STATE={ me:s, inviteCode: s.isOwner? d.inviteCode: undefined, chats:d.chats, messages:d.messages, people:d.sessions.filter(x=>x.status==='approved'), knocking: s.isOwner? d.sessions.filter(x=>x.status==='pending'): [], declined: s.isOwner? d.sessions.filter(x=>x.status==='declined'): [], playlist:d.playlist, dj:d.dj, folders: s.isOwner? (d.folders||[]) : [], inbox: s.isOwner? [...d.inbox].reverse(): [], inboxFolders: s.isOwner? (d.inboxFolders||[]) : [], privates: s.isOwner? [...(d.privates||[])].reverse(): [], rulesAccepted: !!(d.rulesAcceptances||[]).some(x=>x.sessionId===s.id), rulesAcceptances: s.isOwner? [...(d.rulesAcceptances||[])].reverse() : [], calls:d.calls, reactions:(d.reactions||[]).filter(x=>x.createdAt>Date.now()-10000), battle:d.battle||null, live:d.live||null, battleInvites:(d.battleInvites||[]).filter(x=>x.to===s.id||x.from===s.id), gameInvites:(d.gameInvites||[]).filter(x=>x.to===s.id||x.from===s.id), games:(d.games||[]).filter(g=>g.players.some(p=>p.id===s.id)), chatBg: d.chatBg ? d.chatBg.url : null, dailyPhrase:d.dailyPhrase||{text:''}, effect:d.effect||'chili', tabOrder:d.tabOrder||null, guestSeePeople:d.guestSeePeople!==false, guestSeeNowPlaying:d.guestSeeNowPlaying!==false, lights:d.lights||{on:true,color:'multi',speed:'medio'} };
   renderState(STATE);
 }
 function renderState(st){
@@ -950,7 +982,7 @@ function renderState(st){
   renderMessages(msgs);
   // people — everyone inside sees who is connected; knocking stays owner-only
   const pplSig = JSON.stringify(st.people.map(p=>[p.id,p.online]));
-  if(pplSig!==PEOPLE_SIG){ PEOPLE_SIG=pplSig; $('peopleList').innerHTML = st.people.map(p=>`<span class="pill"><span class="dot ${p.online?'':'off'}"></span>${esc(p.isOwner?'Lady Spice':p.name)}${p.isOwner?' 👑 owner':''} · ${p.online?'inside now':'away'}</span>`).join('') || '<p class="small">Nobody inside yet.</p>'; }
+  if(pplSig!==PEOPLE_SIG){ PEOPLE_SIG=pplSig; $('peopleList').innerHTML = st.people.map(p=>`<span class="pill"><span class="dot ${p.online?'':'off'}"></span>${esc(p.isOwner?'Lady Spice':p.name)}${p.isOwner?' 👑 owner':''} · ${p.online?'inside now':'away'}${(ME&&ME.isOwner&&!p.isOwner)?` <button class="btn small ghost" style="padding:2px 8px;margin-left:4px" onclick="removePerson('${p.id}')">🗑️ Eliminar</button>`:''}</span>`).join('') || '<p class="small">Nobody inside yet.</p>'; }
   if(ME && ME.isOwner){
     const knSig = JSON.stringify((st.knocking||[]).map(p=>[p.id,p.name,p.age,p.lang,p.createdAt]));
     if(knSig!==KNOCK_SIG){ KNOCK_SIG=knSig; $('knockList').innerHTML = st.knocking && st.knocking.length ? st.knocking.map(p=>`<div class="msg"><b>${esc(p.name)}</b> · age ${p.age} · ${p.lang==='en'?'🇺🇸 English (USA)':'🌎 Español Latino'} · ${fmtTime(p.createdAt)}<br><button class="btn small gold" onclick="approve('${p.id}',true)">Approve — let in</button> <button class="btn small ghost" onclick="approve('${p.id}',false)">Decline</button></div>`).join('') : '<p class="small">Nobody is knocking right now.</p>'; }
@@ -1004,6 +1036,10 @@ function renderState(st){
     const badge=$('privBadge');
     if(badge){ badge.textContent=unread; badge.classList.toggle('hidden', unread===0); }
   }
+  // Game rules: my own acceptance (one per guest) + the owner's private gallery
+  RULES_ACCEPTED = !!st.rulesAccepted;
+  updateRulesBtn();
+  if(ME && ME.isOwner) renderRulesList(st);
   if(st.inviteCode) $('inviteCodeBig').textContent = st.inviteCode;
   // soft light that changes with the music — glows while a song is playing
   document.body.classList.toggle('musicOn', !!(st.dj && st.dj.playing && cur));
@@ -1066,6 +1102,65 @@ async function approve(id, ok){
   else { const d=localInit(); const s=d.sessions.find(x=>x.id===id); if(s){ s.status=ok?'approved':'declined'; localSave(d); } }
   refresh();
 }
+// Remove a guest completely (owner only): their session is deleted, so they
+// lose access at once and their name leaves the People list. If they knock
+// again, the owner can decline. The button only ever shows for the owner.
+async function removePerson(id){
+  const p=(STATE&&STATE.people?STATE.people.find(x=>x.id===id):null);
+  const name=p?(p.isOwner?'Lady Spice':p.name):'esta persona';
+  if(!confirm('¿Eliminar a '+name+' del chat? Ya no podrá entrar ni ver nada, y su nombre desaparecerá de la lista. Si toca de nuevo, tú decides si la dejas entrar.')) return;
+  if(MODE==='server'){ const r=await api('/api/session/remove',{token:TOKEN,sessionId:id}); if(!r.ok){ alert(r.error||'Could not remove.'); return; } }
+  else { const d=localInit(); const t=d.sessions.find(x=>x.id===id); if(!t||t.isOwner) return; d.sessions=d.sessions.filter(x=>x.id!==id); d.rulesAcceptances=(d.rulesAcceptances||[]).filter(x=>x.sessionId!==id); if(d.battle){ d.battle.participants=d.battle.participants.filter(x=>x.id!==id); const hasLiveInvite=(d.battleInvites||[]).some(x=>x.status==='pending'&&d.battle.participants.some(pp=>pp.id===x.from)); if(d.battle.participants.length<=1&&!hasLiveInvite) d.battle=null; } d.battleInvites=(d.battleInvites||[]).filter(x=>x.to!==id&&x.from!==id); if(d.privateCall&&d.privateCall.guestId===id) d.privateCall=null; d.gameInvites=(d.gameInvites||[]).filter(x=>x.to!==id&&x.from!==id); for(const g of (d.games||[])){ if(g.status==='playing'&&g.players.some(x=>x.id===id)){ const other=g.players.find(x=>x.id!==id); g.status='finished'; g.draw=false; g.winnerId=other?other.id:null; g.loserId=id; g.finishedAt=Date.now(); g.updatedAt=Date.now(); } } localSave(d); }
+  refresh();
+}
+// ----- Game rules acceptance: PRIVATE, owner only. The guest reads the exact
+// rules in the modal and taps "✅ Acepto las reglas" — her acceptance is saved
+// automatically to the owner's private gallery (Ajustes → "Información
+// privada"). It is NEVER posted in the public chat, and no guest ever sees
+// another guest's acceptance. One acceptance per guest: tapping again only
+// shows "already accepted", never a duplicate. The guest only ever sees a
+// short thank-you on her own screen.
+const RULES_ACCEPT_TEXT = 'Acepto las reglas. Mi mensaje es legal, no tiene racismo, discriminación ni amenazas, y le pido a Lady Spice que lo mande por mí.';
+function updateRulesBtn(){
+  const b=$('rulesBtn'); if(!b) return;
+  b.textContent = RULES_ACCEPTED ? '📜 Reglas del juego ✅' : '📜 Reglas del juego';
+}
+function openRulesModal(){
+  const m=$('rulesModal'); if(!m) return;
+  const isOwner = !!(ME && ME.isOwner);
+  // the owner reads the rules but never accepts her own rules
+  $('rulesAcceptArea').classList.toggle('hidden', isOwner || RULES_ACCEPTED);
+  $('rulesAcceptedNote').classList.toggle('hidden', !(RULES_ACCEPTED && !isOwner));
+  $('rulesThanksNote').classList.add('hidden');
+  m.classList.remove('hidden');
+}
+function closeRulesModal(){ const m=$('rulesModal'); if(m) m.classList.add('hidden'); }
+async function acceptRules(){
+  if(!ME || ME.isOwner) return;
+  if(RULES_ACCEPTED){ openRulesModal(); return; } // already accepted — just show the note
+  const btn=$('rulesAcceptBtn'); if(btn) btn.disabled=true;
+  if(MODE==='server'){
+    const r=await api('/api/rules/accept',{token:TOKEN});
+    if(!r.ok){ alert(r.error||'Could not save.'); if(btn) btn.disabled=false; return; }
+  } else {
+    const d=localInit();
+    if(!Array.isArray(d.rulesAcceptances)) d.rulesAcceptances=[];
+    const existing=d.rulesAcceptances.find(x=>x.sessionId===TOKEN);
+    if(!existing){ d.rulesAcceptances.push({id:uid('ra_'),sessionId:TOKEN,name:ME.name,text:RULES_ACCEPT_TEXT,createdAt:Date.now()}); localSave(d); }
+  }
+  RULES_ACCEPTED=true;
+  $('rulesAcceptArea').classList.add('hidden');
+  $('rulesThanksNote').classList.remove('hidden');
+  updateRulesBtn();
+  refresh();
+}
+// Owner-only private gallery (Ajustes → "Información privada"): who accepted
+// the game rules, when, and what they accepted. Guests never receive this list.
+function renderRulesList(st){
+  const el=$('rulesList'); if(!el) return;
+  const list=st.rulesAcceptances||[];
+  el.innerHTML = list.length ? list.map(a=>`<div class="inboxItem"><b>${esc(a.name||'')}</b> · ${fmtTime(a.createdAt)}<br><span class="small">${esc(a.text||'')}</span></div>`).join('') : '<p class="small">Nadie ha aceptado las reglas todavía.</p>';
+}
 async function sendMessage(){
   const text=$('msgText').value.trim();
   if(EDITING_ID){ // sending an edit: correct the message instead of posting a new one
@@ -1090,6 +1185,7 @@ let MSG_LEAVING = {}; // ids currently floating away
 let MSG_EXPIRED = {}; // ids whose bubble already floated away — never show again
 let LAST_MSG_CHAT = null;
 let EDITING_ID = null;
+let RULES_ACCEPTED = false; // I already accepted the game rules (one per guest — the server enforces it too)
 // how long a bubble stays readable: 14s minimum, longer for longer texts, 40s max; media 26s
 function bubbleLife(m){
   if(m.mediaUrl) return 26000;
